@@ -8,3 +8,5 @@ imagecodecs
 pyproj
 cairocffi
 numba
+scikit-image
+fast-simplification

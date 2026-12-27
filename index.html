@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Rondje Zuilen</title>
-<meta name="claude:search" content="Een 3D-racegame op een rondje door Utrecht-Zuilen, van de Adriaan van Bergenstraat via Pionstraat, Prinses Irenelaan, J.M. de Muinck Keizerlaan en Prins Bernhardlaan, in laat zonlicht, gebouwd op open geodata. Je rijdt een elektrische crossover, racet tegen drie rivalen of rijdt een tijdrit. Werkt met touch en toetsenbord. Street racing game, Utrecht, driving simulator.">
+<meta name="claude:search" content="Een 3D-racegame op een rondje door Utrecht-Zuilen, van de Adriaan van Bergenstraat via Pionstraat, Prinses Irenelaan, J.M. de Muinck Keizerlaan en Prins Bernhardlaan, in laat zonlicht, gebouwd op open geodata. Je kiest een elektrische crossover, fiets, fatbike, quad of brandweerauto en racet tegen drie rivalen of rijdt een tijdrit. Werkt met touch en toetsenbord. Street racing game, Utrecht, driving simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -50,6 +50,7 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
 #brk{right:calc(max(14px,env(safe-area-inset-right)) + 100px);bottom:max(20px,env(safe-area-inset-bottom));width:84px;height:92px}
 #drf{right:max(14px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 140px);width:88px;height:50px;border-radius:25px;font-size:15px}
 .auto #gas{display:none}.auto #brk{right:max(14px,env(safe-area-inset-right));width:104px;height:116px}.auto #drf{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 128px);width:104px}
+.aan{background:#1d5fd6!important}
 .on{background:#fffc!important;color:#0a2c5c;text-shadow:none}
 @media(orientation:portrait){#street{top:calc(max(12px,env(safe-area-inset-top)) + 92px);left:max(14px,env(safe-area-inset-left));transform:none;font-size:14px}#sp{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 140px);left:max(14px,env(safe-area-inset-left));transform:none;text-align:left}#pw{margin-left:0;width:110px}#steer{width:52%}#knob{width:150px;margin-left:-75px}#brk{width:72px;right:calc(max(14px,env(safe-area-inset-right)) + 96px)}#gas{width:84px}#msg{top:30%}}
 @media(max-height:420px){#sp b{font-size:44px}#map{width:84px;height:104px}#pos{font-size:32px}}
@@ -83,22 +84,27 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
 #modes small{display:block;font-weight:500;font-size:13px;margin-top:3px}
 #opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .seg{display:flex;align-items:center;gap:6px;font-size:14px}.seg button{min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;background:#0b1a2caa;font-weight:700;font-size:14px}.seg button[aria-pressed=true]{background:#fff;color:#0a2c5c}
+#oV{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:600px}#oV button{min-width:0;padding:6px 2px 5px;display:grid;justify-items:center;gap:2px;line-height:1.1}#oV svg{width:46px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#oV button[aria-busy=true]{opacity:.55}
+#bO{display:none;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 14px;border-radius:8px;background:#0b1a2caa;font-weight:700;font-size:14px;text-align:left}#bO small{font-weight:500;font-size:13px;opacity:.9}#bO[aria-expanded=true]{background:#fff;color:#0a2c5c}
 .seg .col{width:44px;padding:0;border:3px solid #0000;background-clip:padding-box}.seg .col[aria-pressed=true]{border-color:#fff}
 #help{font-size:13px;text-shadow:0 1px 4px #000}
 #res{margin:0;font-size:17px;font-weight:700}
-@media(max-width:560px){#signs{gap:6px}#signs span{font-size:13px;padding:3px 9px 1px}#modes{grid-template-columns:1fr}#modes button{padding:11px 14px 8px}}
-@media(max-height:420px){#menu{gap:10px}#help{display:none}#menu h1{font-size:32px}#signs{margin-top:6px}}
+@media(max-width:640px),(max-height:480px){#bO{display:flex}#panel:not(.open) :is(#opts,#help,#help2){display:none}#modes{gap:8px}#modes button{padding:12px 8px 9px;text-align:center;font-size:17px}#modes small{display:none}#modes #best:not(.rec){display:none}#modes #best.rec{display:block;font-size:11.5px;margin-top:2px;white-space:nowrap}}
+@media(max-width:640px){#signs{gap:5px;margin-top:8px}#signs span{font-size:11.5px;padding:2px 7px 0;border-width:1.5px}#oV{gap:6px}#oV button{font-size:clamp(10.5px,3.05vw,12.5px);letter-spacing:-.015em}#oV svg{width:40px;height:23px}}
+@media(max-height:480px){#menu{gap:10px}#menu h1{font-size:32px}#signs{display:none}#panel{gap:9px;max-width:54%}#panel.open{max-width:none}#oV{gap:6px}#oV button{font-size:12px;letter-spacing:-.01em}#oV svg{width:38px;height:21px}}
 </style>
 <div id="menu" hidden>
- <div><h1 id="mt">Rondje Zuilen</h1><div id="signs"><span class="sign">Adriaan van Bergenstraat</span><span class="sign">Pionstraat</span><span class="sign">Prinses Irenelaan</span><span class="sign">J.M. de Muinck Keizerlaan</span><span class="sign">Prins Bernhardlaan</span></div></div>
+ <div id="kop"><h1 id="mt">Rondje Zuilen</h1><div id="signs"><span class="sign">Adriaan van Bergenstraat</span><span class="sign">Pionstraat</span><span class="sign">Prinses Irenelaan</span><span class="sign">J.M. de Muinck Keizerlaan</span><span class="sign">Prins Bernhardlaan</span></div></div>
  <div id="panel">
   <p id="res" hidden></p>
+  <div class="seg" id="oV" role="group" aria-label="Voertuig"></div>
   <div id="modes">
    <button id="mRace">Race<small>Tegen drie rivalen</small></button>
    <button id="mTime">Tijdrit<small id="best">Rijd tegen je eigen schim</small></button>
    <button id="mFree">Vrij rijden<small>Verken de buurt op je gemak</small></button>
   </div>
   <button id="mGo" class="sign" style="min-height:48px;font-weight:900;font-size:18px" hidden>Verder rijden</button>
+  <button id="bO" aria-expanded="false" aria-controls="opts"><span>Instellingen</span><small id="oI"></small></button>
   <div id="opts">
    <div class="seg" id="oL"><span>Rondes</span></div>
    <div class="seg" id="oR"><span>Rijden</span></div>
@@ -109,7 +115,7 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
    <div class="seg" id="oM"><span>Geluid</span></div>
   </div>
   <div id="help"></div>
-  <div id="help2" style="font-size:13px;text-shadow:0 1px 4px #000">Kaart, 3D-panden, hoogte en luchtfoto: Kadaster, PDOK, BGT, BAG, AHN en Beeldmateriaal Nederland. Gevels getekend met foto's van Het Utrechts Archief als voorbeeld. Auto's zijn eigen ontwerpen. Alleen in het spel: in het echt geldt hier 30.</div>
+  <div id="help2" style="font-size:13px;text-shadow:0 1px 4px #000">Kaart, 3D-panden, hoogte en luchtfoto: Kadaster, PDOK, BGT, BAG, AHN en Beeldmateriaal Nederland. Gevels getekend met foto's van Het Utrechts Archief als voorbeeld. Alle voertuigen zijn eigen ontwerpen. Alleen in het spel: in het echt geldt hier 30.</div>
  </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>

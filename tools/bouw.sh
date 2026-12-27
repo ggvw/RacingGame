@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bouwt world.json, ortho.jpg en de texturen opnieuw op uit open data.
+# Bouwt world.json, ortho.jpg en de texturen opnieuw op uit open data, en de rijders uit de beschrijving in 13_voertuigen.py.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -d .venv ] || python3 -m venv .venv
@@ -18,3 +18,4 @@ python3 9_lucht.py
 python3 10_materialen.py
 python3 11_groen.py
 python3 12_licht.py
+python3 13_voertuigen.py

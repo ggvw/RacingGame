@@ -18,20 +18,34 @@ Open daarna http://localhost:8000. Three.js en het lettertype komen van een CDN,
 | --- | --- | --- |
 | Sturen | pijltjes of A/D | links schuiven, of knoppen |
 | Gas en rem | pijltjes of W/S | automatisch gas, rem rechts |
-| Handrem | spatie | Drift |
+| Handrem, bel, toeter of sirene (per voertuig) | spatie | knop boven de rem |
 | Camera, terug op de weg, pauze | C, R, Esc | knoppen rechtsboven |
 
-Een gamepad werkt ook. In het menu kies je onder meer Rustig of Sport, en een droog, vochtig of nat wegdek.
+Een gamepad werkt ook. In het menu kies je je voertuig, Rustig of Sport, en een droog, vochtig of nat wegdek.
+
+## Voertuigen
+
+| Voertuig | Top Rustig / Sport | Bijzonderheden |
+| --- | --- | --- |
+| Auto | 89 / 134 km/h | elektrische crossover, kan driften |
+| Fiets | 34 / 48 km/h | trapt en leunt mee in de bocht, bel |
+| Fatbike | 39 / 56 km/h | dikke banden, houdt meer vaart op gras, toeter |
+| Quad | 68 / 94 km/h | veel grip naast de weg, kan driften |
+| Brandweerauto | 68 / 96 km/h | 12,5 ton, breed en traag, zwaailichten en sirene |
+
+De drie rivalen rijden in hetzelfde soort voertuig als jij. Records en schimmen worden per voertuig bewaard. Alle eigenschappen staan bij elkaar in de tabel `VE` in `game.js`.
 
 ## Bestanden
 
 - `index.html`: pagina, menu en bediening
 - `game.js`: weergave, rijmodel, rivalen en geluid
+- `voertuigen.js`: modellen en beweging van fiets, fatbike, quad en brandweerauto
+- `voertuigen.json`: rijders, zadels en de kap van de quad (gecomprimeerd, wordt pas geladen als je ze kiest)
 - `world.json`: de 3D-wereld (gecomprimeerd)
 - `ortho.jpg`: luchtfoto, gebruikt voor daken en de verre omgeving
 - `gi_a.jpg`, `gi_b.jpg`: vooraf berekend licht (zichtbare hemel, zonschaduw en weerkaatsing per vierkante meter)
 - `mat_*`, `fac_*`, `gnd_*`, `leaf.webp`, `gras.webp`, `bark.jpg`, `sky.jpg`, `env.jpg`: gegenereerde texturen
-- `tools/`: scripts die de wereld en texturen opbouwen
+- `tools/`: scripts die de wereld, texturen en rijders opbouwen
 
 ## Wereld opnieuw opbouwen
 
@@ -58,4 +72,4 @@ Zonnepanelen worden herkend op de luchtfoto (`tools/zonnepanelen.py`). Straatkol
 
 De bronnen hebben elk hun eigen licentie. Vermeld ze als je dit project verder verspreidt.
 
-Gevels, texturen en auto's zijn zelf gemaakt en geen kopie van bestaande panden of merken.
+Gevels, texturen en voertuigen zijn zelf gemaakt en geen kopie van bestaande panden of merken. De brandweerauto heeft bewust een eigen belijning, zonder logo.
