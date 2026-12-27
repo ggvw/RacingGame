@@ -1,0 +1,9 @@
+numpy
+scipy
+opencv-python-headless
+shapely>=2
+mapbox_earcut
+tifffile
+imagecodecs
+pyproj
+cairocffi

@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+tools/package-lock.json
+tools/tiles/
+tools/bgt_*.json
+tools/bag.json
+tools/*.tif
+tools/*.pkl
+tools/ortho.png
+tools/.venv/
