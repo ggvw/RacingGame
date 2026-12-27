@@ -81,7 +81,6 @@ def ring(C,r0,off):
     R=np.array(R);ok=~np.isnan(R);R=np.interp(th,th[ok],R[ok]);R=nd.median_filter(R,7,mode='wrap');return nd.gaussian_filter1d(R,2,mode='wrap')+off
 RN=ring(CN,9.5,3.4);RS=ring(CS,12,3.6);RW=ring(CW,9.5,3.4);print('ring',RN.min(),RN.max(),RS.min(),RS.max())
 tan=np.gradient(c,axis=0);tan/=np.linalg.norm(tan,axis=1)[:,None];nr=np.c_[tan[:,1],-tan[:,0]]
-LANE=1.35
 TN=[];NR=[]
 for q in STR:
     t_=np.gradient(q,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None];TN.append(t_);NR.append(np.c_[t_[:,1],-t_[:,0]])
@@ -300,13 +299,7 @@ for C,R,arm in((CN,RN,aN),(CW,RW,0),(CS,RS,aS)):  # dashed ring outside + arrows
     for t in a:
         q=arc(C,R+3.3,t,t+(3.5 if C is not CS else 1.8));q=arc(C,R+3.3,t,t+4)[:2]
         if len(q)==2 and rb.contains(LineString(q)):paint(LineString(q).buffer(.06,cap_style=2))
-# start grid
-for j in range(6):
-    s=100-j*8;o=LANE if j%2==0 else -LANE
-    paint(unary_union([strip(s,s+.12,o-1,o+1),strip(s-1.2,s,o-1,o-.9),strip(s-1.2,s,o+.9,o+1)]))
-for r_ in range(2):
-    for k in range(14):
-        if (k+r_)%2==0:paint(strip(104+r_*.4,104.4+r_*.4,-2.9+k*.415,-2.9+(k+1)*.415))
+# the start grid and the finish line are drawn by game.js, right under the banner
 print('paint',time.time()-T0)
 S=np.full(((Y1-Y0)*2,(X1-X0)*2),9,np.uint8)
 def fill(g,v):
@@ -647,7 +640,7 @@ meta['pits']=pits;print('hedge pieces',len(HD),'pits',len(pits)//5)
 meta['bars']=[[round(v,2) for v in l] for l in bars];meta['cars']=cars
 meta['lap']=f32(lap-[OX,OY]);meta['route']=f32(c-[OX,OY]);meta['hump']=HUMP;meta['cn']=list(CN-[OX,OY]);meta['cs']=list(CS-[OX,OY]);meta['wl']=WL
 meta['bbox']=[X0-OX,Y0-OY,X1-OX,Y1-OY]
-start=LineString(lap).project(Point(pt(100,0)))
+start=LineString(lap).project(Point(pt(104,0))) # the line under the banner
 meta['cw']=list(CW-[OX,OY]);_p=lambda q:LineString(lap).project(Point(q))
 meta['names']=[[0,'Adriaan van Bergenstraat'],[_p(pt(303)),'Adriaan van Bergenplein'],[_p(pt(372)),'Pionstraat'],[_p(pt(560)),'Prinses Irenelaan'],[_p(STR[1][1]),'J.M. de Muinck Keizerlaan'],[_p(STR[1][-1]),'Prins Bernhardplein'],[_p(STR[2][2]),'Prins Bernhardlaan'],[_p((134437,458331)),'Burg. van Tuyllkade'],[_p(STR[2][-1]),'Berlageplein']];meta['start']=start
 j=json.dumps(meta,separators=(',',':')).encode();j+=b' '*((4-len(j)%4)%4)

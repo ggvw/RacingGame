@@ -17,10 +17,10 @@ const KEUS=[ // chance per place: first, middle, last
 // crystals: rows of three; boosts: [distance, metres to the right, half width]. The two at 821 lie on the bridge in the Prinses Irenelaan.
 const RIJEN=[150,258,452,560,700,905,1045,1250,1350,1588,1712,1848,2085,2255];
 const VAKKEN=[[190,.95,.85],[412,-.95,.85],[612,.95,.85],[821,-1.18,1.0],[821,1.18,1.0],[985,-.95,.85],[1300,.95,.85],[1652,-.95,.85],[1775,.95,.85],[2010,-.95,.85],[2175,.95,.85]];
-const VL=5.2;
+const VL=6.6;
 
 export function magie(X){
- const{scene,cam,noRefl,GU,uT,MOB,CALM,W,P,LN,idx,baan,gnd,sky,blip,zoef,ruis,thump,boost,meld,schud}=X,LL=W.ll,s0=W.start-3.5,grp=new T.Group;grp.visible=false;scene.add(grp);
+ const{scene,cam,noRefl,GU,uT,MOB,CALM,W,P,LN,idx,baan,gnd,sky,blip,zoef,ruis,thump,boost,meld,schud}=X,LL=W.ll,s0=W.start,grp=new T.Group;grp.visible=false;scene.add(grp);
  const wrap=d=>d-round(d/LL)*LL,q0={},HAZE='float hz=exp(-length(vW-cameraPosition)*.0042);';
  const voeg=(m,refl)=>{m.frustumCulled=false;m.castShadow=m.receiveShadow=false;grp.add(m);if(!refl)noRefl.push(m);return m};
  const add={transparent:true,depthWrite:false,blending:T.AdditiveBlending},dek={polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8};
@@ -47,10 +47,16 @@ export function magie(X){
  const vak=VAKKEN.map(([s,o,w])=>({s,o,w,fl:0})),fA=[];{const p=[],u=[],f=[],ix=[],nz=16,nx=4;vak.forEach((v,n)=>{const b=p.length/3;for(let i=0;i<=nz;i++)for(let j=0;j<=nx;j++){const a=(j/nx*2-1)*v.w;baan(v.s+(i/nz-.5)*VL,v.o+a,q0);p.push(q0.x,q0.y+.030,q0.z);u.push(a,(i/nz-.5)*VL,v.w,n);f.push(0)}for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const a=b+i*(nx+1)+j;ix.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2)}});
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('u4',new T.Float32BufferAttribute(u,4));fA[0]=new T.Float32BufferAttribute(f,1);g.setAttribute('fl',fA[0]);g.setIndex(ix);fA[1]=(nz+1)*(nx+1);
   const m=voeg(new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide,...dek,uniforms:U,vertexShader:'attribute vec4 u4;attribute float fl;varying vec4 u;varying float f;varying vec3 vW;void main(){u=u4;f=fl;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uT;uniform sampler2D nzT;varying vec4 u;varying float f;varying vec3 vW;void main(){${HAZE}float L=${(VL/2).toFixed(2)},ex=u.z-abs(u.x),ey=L-abs(u.y),e=min(ex,ey),w=fwidth(e);float in_=smoothstep(0.,w*1.5,e);
-   float y=(u.y-abs(u.x)*.62)*1.05-uT*2.4,k=fract(y),ch=smoothstep(.10,.16,k)*(1.-smoothstep(.50,.56,k)),t=clamp((u.y+L)/(2.*L),0.,1.);float n=texture2D(nzT,vW.xz*.45+vec2(0.,uT*.05)).r,g=.75+.25*sin(vW.x*90.)*sin(vW.z*90.);
-   vec3 a=mix(vec3(.42,.12,1.),vec3(.06,.80,1.),t);vec3 c=a*ch*(1.5+1.1*t)*g*smoothstep(0.,.10,e-.08);float fr=(1.-smoothstep(.030,.030+w,abs(e-.045)));c+=mix(a,vec3(1.),.35)*fr*1.6;c+=a*.10*(.6+n);c+=mix(a,vec3(1.),.35)*f*(ch*1.6+.35);
-   float al=in_*(.80-.15*n);gl_FragColor=vec4(c*in_*hz,al*hz);}`})));m.renderOrder=1}
+   // lines of equal y lie further ahead in the middle: the whole panel is an arrowhead that points the way you drive, with a sharp front and a fading tail
+   fragmentShader:`uniform float uT;uniform sampler2D nzT;varying vec4 u;varying float f;varying vec3 vW;void main(){${HAZE}float L=${(VL/2).toFixed(2)},K=1.05,X=abs(u.x),y=u.y+X*K,e=min(u.z-X,min(y+L-u.z*K,L-y)*.69),w=fwidth(e),in_=smoothstep(0.,w*1.5,e);
+   float p=y/1.85,aw=fwidth(p),k=fract(p-uT*1.3),ch=smoothstep(.02,.58,k)*(1.-smoothstep(.62,.62+max(.03,aw*1.5),k));ch=mix(ch,.30,smoothstep(.35,1.,aw));float t=clamp((u.y+L)/(2.*L),0.,1.),n=texture2D(nzT,vW.xz*.45+vec2(0.,uT*.05)).r,g=.78+.22*sin(vW.x*90.)*sin(vW.z*90.);
+   vec3 a=mix(vec3(.46,.12,1.),vec3(.05,.80,1.),t),c=(a*ch*(1.7+1.2*t)+pow(ch,5.)*.30)*g*smoothstep(0.,.10,e-.10);float fr=(1.-smoothstep(.032,.032+w,abs(e-.05)));c+=mix(a,vec3(1.),.35)*fr*1.5;c+=a*.10*(.6+n);c+=mix(a,vec3(1.),.35)*f*(ch*1.6+.35);
+   float al=in_*(.84-.15*n);gl_FragColor=vec4(c*in_*hz,al*hz);}`})));m.renderOrder=1;
+  // the same arrow upright above the panel, so you can see from afar where the boost lies; it fades as you get close. The bridge has its gate for that.
+  const los=vak.filter(v=>v.w<1),h=inst(new T.PlaneGeometry(1.7,1.7),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:U,vertexShader:'varying vec2 u;varying vec3 vW;void main(){u=position.xy/.85;vec4 w=instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:`uniform float uT;varying vec2 u;varying vec3 vW;void main(){float X=abs(u.x),y=u.y+X*.72,p=y*1.25,aw=fwidth(p),k=fract(p-uT*1.1),d=length(vW-cameraPosition),ch=smoothstep(.06,.52,k)*(1.-smoothstep(.56,.56+max(.04,aw*1.5),k));
+   ch*=(1.-smoothstep(.70,.70+fwidth(X)*1.5+.02,X))*smoothstep(-.62,-.10,y)*(1.-smoothstep(.55,1.02,y))*smoothstep(6.,13.,d)*exp(-d*.0045);vec3 a=mix(vec3(.55,.16,1.),vec3(.08,.82,1.),clamp(u.y*.6+.5,0.,1.));gl_FragColor=vec4(a*ch*1.9+pow(ch,4.)*.25,ch*.55);}`}),los.length);
+  los.forEach((v,i)=>{baan(v.s,v.o,q0);Q.setFromEuler(E.set(0,atan2(q0.tx,q0.tz)+PI,0));M.compose(p3.set(q0.x,q0.y+1.55,q0.z),Q,S1);h.setMatrixAt(i,M)})}
 
  // ---------------------------------------------------------------- the gate on the bridge
  const poort=new T.Group;{const s=821;baan(s,0,q0);poort.position.set(q0.x,q0.y+1.55,q0.z);poort.rotation.y=atan2(q0.tx,q0.tz);const R=3.62,br=new T.MeshStandardMaterial({color:0xb48a3a,metalness:.92,roughness:.30}),dk=new T.MeshStandardMaterial({color:0x3a2c18,metalness:.8,roughness:.45});
@@ -96,16 +102,17 @@ export function magie(X){
  // ---------------------------------------------------------------- rules
  let A=[P],aan=false,schot=[],plas=[],tijd=0,opP=0,waar=0,stof=0;
  const lat=a=>a===P?P.off:a.o+a.kick,vz=a=>a===P?P.u:a.v,plek=a=>1+A.filter(b=>b!==a&&b.prog>a.prog).length,naam=a=>a===P?'jou':a.n;
- function start(rv){A=[P,...rv];for(const a of A)Object.assign(a,{it:null,nn:0,rol:0,inv:2,sh:0,bst:0,spin:0,draai:0,ice:0,slow:0,wt:0,doel:null,dir:1,ijt:0});schot=[];plas=[];tijd=0;opP=6;for(const k of kr){k.t=0;k.g=1}for(const v of vak)v.fl=0;zicht(true)}
+ function start(rv){A=[P,...rv];for(const a of A)Object.assign(a,{it:null,nn:0,rol:0,inv:2,sh:0,bst:0,spin:0,draai:0,ice:0,slow:0,wt:0,doel:null,dir:1,ijt:0,vk:0});schot=[];plas=[];tijd=0;opP=6;for(const k of kr){k.t=0;k.g=1}for(const v of vak)v.fl=0;zicht(true)}
  function zicht(v){aan=v;grp.visible=v;if(lucht)lucht.visible=v;if(!v){for(const d of dl)d.l=0;for(const a of A)Object.assign(a,{it:null,rol:0,sh:0,spin:0,draai:0,ice:0,slow:0});schot=[];plas=[]}}
  const kies=a=>{const p=plek(a),n=A.length,t=KEUS[p===1?0:p>n-2?2:1];let q=random()*t.reduce((s,x)=>s+x[1],0);for(const[k,w]of t)if((q-=w)<0)return k;return t[0][0]};
+ const mee=()=>{const n=LN[P.i];return sin(P.yaw)*n.tx+cos(P.yaw)*n.tz>.2};
  const wereld=(prog,o)=>baan(prog+s0,o,q0),mond=a=>{const f=.95;return[a.x+sin(a.yaw)*f,a.y+.45,a.z+cos(a.yaw)*f]};
  function gebruik(a){const k=a.it;if(!k||a.spin>0)return false;const ik=a===P,p=mond(a);
   if(k==='vonk'){schot.push({k,van:a,prog:a.prog+1.2,o:lat(a),v:max(vz(a),6)+15,l:7,y:.5});a.it=null;if(ik||ver(a.x,a.z)<40){zoef(340,1500,.34,.10,'sawtooth');ruis(700,3200,.35,.16)}knal(p[0],p[1],p[2],SPR.vonk.kl,8,2.5)}
   else if(k==='ijs'){const n=LN[idx(a.prog+s0)],h=ik?clamp(atan2(cos(P.yaw)*n.tx-sin(P.yaw)*n.tz,sin(P.yaw)*n.tx+cos(P.yaw)*n.tz),-.12,.12):0;const v=max(vz(a),6)+24;schot.push({k,van:a,prog:a.prog+1.2,o:lat(a),vo:h*v,v,l:3.2,y:.42,b:0});if(--a.nn<=0)a.it=null;if(ik||ver(a.x,a.z)<40){blip(2450,.24,.13);blip(3680,.18,.08);ruis(5200,2600,.24,.20)}for(let i=0;i<5;i++)vonkje(p[0],p[1],p[2],rn(2),random()*2,rn(2),.35,.14,SPR.ijs.kl,2.4,1,4)}
   else if(k==='stroop'){const o=lat(a);wereld(a.prog-1.7,o);plas.push({van:a,prog:a.prog-1.7,o,x:q0.x,y:q0.y,z:q0.z,l:32,g:0});if(plas.length>12)plas.shift();a.it=null;if(ik||ver(a.x,a.z)<30){zoef(210,85,.22,.15);setTimeout(()=>zoef(170,70,.26,.14),110)}}
   else if(k==='schild'){a.sh=9;a.it=null;if(ik){blip(330,.7,.07,'triangle');blip(495,.8,.06,'triangle');blip(660,.9,.05,'triangle')}}
-  else{boost(a,2.1);a.it=null}
+  else{a.ice=a.slow=0;boost(a,2.1,3.2);a.it=null}
   return true}
  function raak(a,k,van,x,y,z){if(a.inv>0||a.spin>0)return false;if(a.sh>0){a.sh=0;a.inv=.8;knal(a.x,a.y+.6,a.z,SPR.schild.kl,30,4);if(a===P||van===P){zoef(900,2600,.18,.09);if(a===P)meld('Schild hield het tegen')}return true}
   const f={vonk:.38,ijs:.72,stroop:.62}[k];a.bst=0;if(a===P){opP=max(opP,X.sport()?6:12);P.u*=f;P.v*=.4;schud(k==='vonk'?1:.5);thump(k==='vonk'?7:3);if(k==='vonk')zoef(620,90,.55,.12,'sawtooth')}else{a.v*=f;if(ver(a.x,a.z)<45)thump(k==='vonk'?4:2)}
@@ -116,7 +123,9 @@ export function magie(X){
  function tick(h,go){if(!aan)return;tijd+=h;opP=max(0,opP-h);
   for(const a of A){a.inv=max(0,a.inv-h);a.sh=max(0,a.sh-h);a.ice=max(0,a.ice-h);a.slow=max(0,a.slow-h);a.ijt=max(0,a.ijt-h);if(a.spin>0){a.spin=max(0,a.spin-h);const p=1-a.spin/1.15;a.draai=a.dir*4*PI*(1-(1-p)**2.2);if(!a.spin)a.draai=0}
    if(a.rol>0&&(a.rol-=h)<=0){a.it=kies(a);a.nn=SPR[a.it].n||1;a.wt=1.2+random()*2.6;if(a===P){blip(1175,.10,.10,'triangle');setTimeout(()=>blip(1568,.24,.10,'triangle'),80)}}
-   const o=lat(a);for(const v of vak){const d=wrap(a.prog+s0-v.s);if(abs(d)<VL/2+.5&&abs(o-v.o)<v.w+.42&&a.bst<.95&&!(a.spin>0)){boost(a,1.35);v.fl=1}}
+   const o=lat(a);
+   {let q=null;for(const v of vak)if(abs(wrap(a.prog+s0-v.s))<VL/2+.9&&abs(o-v.o)<v.w+.74&&(!q||abs(o-v.o)<abs(o-q.o)))q=v; // touching the panel with one wheel is enough, once per pass, and it melts ice and syrup
+    if(!q)a.vk=0;else if(a.vk!==q.s&&!(a.spin>0)&&(a!==P||mee())){a.vk=q.s;a.ice=a.slow=0;boost(a,1.5,3.2);q.fl=1}}
    for(const k of kr){if(k.t>0)continue;const d=wrap(a.prog+s0-k.s);if(abs(d)<1.15&&abs(o-k.o)<1.0){k.t=a===P?3.2:.8;if(!a.it&&!(a.rol>0))a.rol=a===P?.95:.6;knal(k.x,k.y+.9,k.z,k.f%2<1?0x8a5cff:0x48c8ff,MOB?12:20,3.2);if(a===P)[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>blip(f,.16,.075,'triangle'),i*48))}}
    if(a!==P&&go){ // rivals steer towards crystals and boosts and use what they have
     let b=99,doel=null;for(const v of vak){const d=wrap(v.s-a.prog-s0);if(d>2&&d<34&&d<b&&(v.s*7+a.i*3|0)%10<7){b=d;doel=v.o}}if(!a.it)for(const k of kr){if(k.t>0)continue;const d=wrap(k.s-a.prog-s0);if(d>2&&d<30&&d<b&&(floor(k.s)+a.i)%3===round(k.o/1.55)+1){b=d;doel=k.o}}a.doel=doel;

@@ -2,7 +2,7 @@
 
 **Rondje Zuilen**: een 3D-racegame in de browser over een echt rondje door Utrecht-Zuilen.
 
-Route: Adriaan van Bergenstraat → Pionstraat → Prinses Irenelaan → J.M. de Muinck Keizerlaan → Prins Bernhardlaan → Burgemeester van Tuyllkade → Berlageplein (ruim 2,4 km).
+Route: Adriaan van Bergenstraat → Pionstraat → Prinses Irenelaan → J.M. de Muinck Keizerlaan → Prins Bernhardlaan → Burgemeester van Tuyllkade → Berlageplein (ruim 2,4 km). Start en finish liggen precies onder het spandoek in de Adriaan van Bergenstraat: een ronde telt zodra je neus de geblokte lijn raakt.
 
 ## Spelen
 
@@ -37,7 +37,7 @@ Een kartrace tegen vijf rivalen op een betoverde avond in Zuilen. Rijd door een 
 | Schild | vangt de eerstvolgende treffer op, 9 seconden lang |
 | Turbo | een speed boost op het moment dat jij kiest |
 
-- Speed boosts: rijd over een lichtgevend vak. Er liggen er elf, waarvan twee op de brug in de Prinses Irenelaan, onder de poort.
+- Speed boosts: rijd over een lichtgevend vak met pijlen, één wiel erop is genoeg. Er liggen er elf, waarvan twee op de brug in de Prinses Irenelaan, onder de poort. Een boost maakt je ook los uit ijs en stroop, en rivalen vlak voor je gaan opzij.
 - Driften: hou een drift even vast, dan krijg je bij het loslaten een extra boost.
 - Wie achteraan rijdt krijgt vaker Turbo en Vonk, wie vooraan rijdt vaker Stroop en Schild.
 
