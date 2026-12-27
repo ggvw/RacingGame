@@ -11,7 +11,7 @@ def get(c):
     json.dump(out,open(f'bgt_{c}.json','w')); 
     return c,len(out),(out[0]['properties'] if out else None)
 import sys
-cs="begroeidterreindeel bord kast kunstwerkdeel_vlak mast onbegroeidterreindeel ondersteunendwegdeel ondersteunendwaterdeel overbruggingsdeel overigbouwwerk paal pand pand_nummeraanduiding scheiding_lijn scheiding_vlak straatmeubilair vegetatieobject_punt vegetatieobject_lijn vegetatieobject_vlak waterdeel wegdeel weginrichtingselement_lijn weginrichtingselement_vlak bak openbareruimtelabel".split()
+cs="begroeidterreindeel bord kast kunstwerkdeel_vlak mast onbegroeidterreindeel ondersteunendwegdeel ondersteunendwaterdeel overbruggingsdeel overigbouwwerk paal pand pand_nummeraanduiding scheiding_lijn scheiding_vlak straatmeubilair vegetatieobject_punt vegetatieobject_lijn vegetatieobject_vlak waterdeel wegdeel weginrichtingselement_lijn weginrichtingselement_vlak bak put openbareruimtelabel".split()
 def g(c):
     for k in range(4):
         try:return get(c)

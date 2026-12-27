@@ -15,3 +15,6 @@ python3 6_route.py
 python3 7_wereld.py
 python3 8_texturen.py
 python3 9_lucht.py
+python3 10_materialen.py
+python3 11_groen.py
+python3 12_licht.py

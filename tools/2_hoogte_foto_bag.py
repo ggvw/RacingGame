@@ -18,3 +18,11 @@ while True:
     i+=1000
     if len(f)<1000:break
 json.dump(r,open('bag.json','w'));print(len(r),'bouwjaren')
+
+# addresses: street, number and use per dwelling, tells which side is the front and how many doors a building has
+out=[];i=0
+while True:
+    u="https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:verblijfsobject&outputFormat=application/json&srsName=EPSG:28992&count=1000&bbox=133960,457930,135060,459000&startIndex=%d"%i
+    f=json.load(urllib.request.urlopen(u,timeout=90))['features'];out+=f;i+=1000
+    if len(f)<1000:break
+json.dump(out,open('bag_vbo.json','w'));print('adressen',len(out))

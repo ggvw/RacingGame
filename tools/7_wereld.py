@@ -1,4 +1,3 @@
-import sys;DBG=len(sys.argv)>1
 import shapely.ops
 import json,numpy as np,pickle,math,cv2,tifffile,random,gzip,time,collections
 from scipy import ndimage as nd
@@ -309,6 +308,14 @@ for r_ in range(2):
     for k in range(14):
         if (k+r_)%2==0:paint(strip(104+r_*.4,104.4+r_*.4,-2.9+k*.415,-2.9+(k+1)*.415))
 print('paint',time.time()-T0)
+S=np.full(((Y1-Y0)*2,(X1-X0)*2),9,np.uint8)
+def fill(g,v):
+    for p in polys(g):cv2.fillPoly(S,[((np.array(r.coords)-[X0,Y0])*32).astype(np.int32) for r in[p.exterior,*p.interiors]],v,shift=4)
+for g,L,a,t in high:fill(g,(1 if L in(GR,SO,GV) else 0 if L in(AS,RE) else 2)+8)
+for g in low:fill(g,0)
+SNAP=dict(G=G,core=core,net=net,CN=CN,CS=CS,CW=CW,KH=KH,panden=[(g,p['bag_pnd']) for g,p in panden],S=S.copy(),lap=np.array(lapL.coords))
+pickle.dump(SNAP,open('snap.pkl','wb')) # used by 12_licht.py
+import basis,gevels,zonnepanelen;npv=0;basis.setup(SNAP);NEAR=78
 # ---------- buildings
 BL=pickle.load(open('bld.pkl','rb'));BAG=json.load(open('bag.json'));GEO=43.448
 fps={p['bag_pnd']:g for g,p in panden}
@@ -320,6 +327,7 @@ for k,v in BL.items():
     if not bz.contains(Point(ce[:2])):continue
     n=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]);l=np.linalg.norm(n,axis=1);ok=(l>1e-6)&~((np.abs(n[:,2])>.95*l)&(v[:,:,2].max(1)<v[:,:,2].min()+.35));v,n=v[ok],n[ok]/l[ok][:,None]
     if not len(v):continue
+    m=(n[:,2]<-.15)&(v[:,:,2].mean(1)>v[:,:,2].min()+2.5);n[m]*=-1;v[m]=v[m][:,::-1]
     sel[k]=(v,n,g)
     for t in v[n[:,2]>.15]:cv2.fillConvexPoly(RF,((t[:,:2]-[X0,Y1])*[4,-4]).astype(np.int32),float(t[:,2].max()))
 def rf(x,y):
@@ -366,6 +374,14 @@ for k,(v,n,g) in sel.items():
             for kk_ in pk:
                 f_=fc[kk_][0];lf=f_.mean();m_=np.repeat(ky==kk_,3);A[m_,3:]=(lit*.92).astype(int);A[m_,0]=int(lf);A[m_,1]=int(256*np.clip(1.5-1.25*lf/lit.mean(),.35,1))
         BM.add(t.reshape(-1,3),np.repeat(nn,3,0),A)
+    if dr<NEAR:
+        gevels.facade(k,dr)
+        if not k.endswith('063701'):
+            for o_,a_,u_,N_ in zonnepanelen.find(M,t if False else v[up_],n[up_]):
+                q_=[o_,o_+a_,o_+a_+u_,o_,o_+a_+u_,o_+u_];gevels.DM.add(np.array(q_),np.tile(N_,(6,1)),np.array([(x*256,y*256,24,20,24,32) for x,y in((0,0),(1,0),(1,1),(0,0),(1,1),(0,1))]));npv+=1
+                for p0,e_ in((o_,a_),(o_+a_,u_),(o_+a_+u_,-a_),(o_+u_,-u_)):
+                    w_=-N_*.05;gevels.DM.add(np.array([p0+w_,p0+e_+w_,p0+e_,p0+w_,p0+e_,p0]),np.tile(np.cross(e_,N_)/np.linalg.norm(e_),(6,1)),np.tile([0,0,23,60,62,66],(6,1)))
+        continue
     w=np.abs(n[:,2])<=.15;t=v[w].copy();nn=n[w]
     if not len(t):continue
     cen=t.mean(1)
@@ -399,7 +415,6 @@ for k,(v,n,g) in sel.items():
         if shed:base=None
         blank=base is None or L<bw*.55 or gable or H<2.2 or zmin>4.5
         if not blank and L/ max(H,1)<.9 and area>90 and L<11:blank=True
-        if DBG and core.distance(Point(ce[:2]))<16 and yr<1946 and not shed and L>1:print('F',k[-5:],'L%.1f H%.1f z%.1f ar%.0f g%d b%d n%s A%.0f'%(L,H,zmin,ar,gable,blank,nv[:2].round(2),area))
         fh=2.85
         if blank:lay=PLAIN if not(shed and random.Random(k).random()<.4) else WOOD;uu=(U-u0)/2.6;vv=z/fh
         else:
@@ -427,9 +442,18 @@ for k,(v,n,g) in sel.items():
         c2=ce[:2]*.12+p0[:2]*.88;boxm([*(c2-ux*.45-uy*.3),p0[2]-.6],[*(ux*.9),0],[*(uy*.6),0],[0,0,1.5],PLAIN,(140,84,66))
         boxm([*(c2-ux*.5-uy*.35),p0[2]+.9],[*(ux*1.),0],[*(uy*.7),0],[0,0,.1],PLAS,(170,168,160))
 print('bld',len(sel),stat,time.time()-T0)
+DM=Mesh();cat=np.concatenate
+for src,dst in((gevels.WM,BM),(gevels.DM,DM)):
+    if src.P:dst.add(cat(src.P),cat(src.N),np.c_[cat(src.A),np.round(cat(src.H)*10).clip(0,127).astype(int)])
+def opsarr():
+    r=np.zeros((len(gevels.OPS),14),np.int64)
+    for i,o in enumerate(gevels.OPS):
+        W=o['W'];p=W.u*o['x']+W.n*W.o;t=o['tint'];xi,zi=int(math.floor(p[0]/.0025)),int(math.floor(-p[1]/.0025));r[i]=[xi>>3,round(o['z']/.005),zi>>3,round(math.atan2(W.u[1],W.u[0])*1e4),round(o['w']*100),round(o['h']*100),o['kind']|min(o['nx'],15)<<4|min(o['ny'],15)<<8,int(o['tr'])|o['tn']<<8,o['fc']|o['lc']<<4|o['sill']<<8|o['lin']<<12,round(o['dep']*1000),o['seed']|o['lay']<<8,t[0]|t[1]<<8,t[2]|o['arch']<<8|(xi&7)<<9|(zi&7)<<12,round((o['z']-o['gz'])*100)]
+    return (r&65535).astype(np.uint16)
+print('pv panels',npv);OA=opsarr();print('openings',len(OA),'tris wall',sum(map(len,gevels.WM.P))//3,'detail',sum(map(len,gevels.DM.P))//3,time.time()-T0)
 # ---------- walls, hedges, fences
 for g,p in load('scheiding_vlak'):
-    if p.get('type')=='muur' and g.distance(core)<85:
+    if p.get('type')=='muur' and g.distance(core)<85 and g.distance(Point(CS))>11:
         z=Hg(*np.array(g.representative_point().coords[0]));b=segmentize(g.buffer(.02).simplify(.03),6)
         for q in polys(b):
             e=np.array(q.exterior.coords);a,b_=e[:-1],e[1:];l=np.linalg.norm(b_-a,axis=1);s=np.r_[0,np.cumsum(l)]
@@ -439,15 +463,15 @@ for g,p in load('scheiding_vlak'):
                 d=(b_[i]-a[i])/l[i];nv=np.array([d[1],-d[0]])*(1 if ccw else -1);h0,h1=float(z)-.1,float(z)+1.75
                 V=[(*a[i],h0),(*b_[i],h0),(*b_[i],h1),(*a[i],h0),(*b_[i],h1),(*a[i],h1)];uv=[(s[i],0),(s[i+1],0),(s[i+1],1.85),(s[i],0),(s[i+1],1.85),(s[i],1.85)]
                 if not ccw:V=[V[j] for j in(0,2,1,3,5,4)];uv=[uv[j] for j in(0,2,1,3,5,4)]
-                BM.add(np.array(V),np.tile([*nv,0],(6,1)),np.array([(x/2.6*256,y/2.85*256,PLAIN,160,104,82) for x,y in uv]).astype(int))
+                BM.add(np.array(V),np.tile([*nv,0],(6,1)),np.array([((x/1.76-math.floor(s[i]/1.76))*256,y/1.75*256,20,136,94,77,min(127,max(0,(v_[2]-h0-.1)*10))) for (x,y),v_ in zip(uv,V)]).astype(int))
             t=tri(q)
-            if t is not None:v=t.reshape(-1,2);BM.add(np.c_[v,np.full(len(v),float(z)+1.75)],np.tile(UP,(len(v),1)),np.tile([0,0,PLAS,150,146,138],(len(v),1)))
+            if t is not None:v=t.reshape(-1,2);BM.add(np.c_[v,np.full(len(v),float(z)+1.75)],np.tile(UP,(len(v),1)),np.tile([0,0,23,150,146,138,18],(len(v),1)))
 HD=[];nh=0
 def hedge(a,b,h=1.15,w=.7):
     global nh
     d=b-a;l=np.linalg.norm(d)
     if l<.4:return
-    d/=l;nv=np.array([d[1],-d[0]]);z=float(Hg(*((a+b)/2)))+KH;boxm([*(a-nv*w/2),z-.1],[*(d*l),0],[*(nv*w),0],[0,0,h],HEDGE,(255,255,255),.5);nh+=1
+    d/=l;nv=np.array([d[1],-d[0]]);z=float(Hg(*((a+b)/2)))+KH;boxm([*(a-nv*w/2),z-.1],[*(d*l),0],[*(nv*w),0],[0,0,h-.06],HEDGE,(176,182,168),.5);nh+=1
     HD.append((a,b,h))
 for g,p in load('vegetatieobject_lijn'):
     if g.distance(core)<75:
@@ -582,28 +606,44 @@ blob=bytearray();meta={}
 def put(a):
     while len(blob)%4:blob.append(0)
     o=len(blob);blob.extend(a.tobytes());return [o,a.size]
+def planes(v): # bytes per component, stored as differences: compresses more than twice as well
+    v=v.reshape(len(v),-1);st=v.shape[1];n16=(0,2,4,6,12,14) if st==20 else (0,2,4,6);o=[];c=0
+    while c<st:
+        if c in n16:
+            w=v[:,c].astype(np.uint16)|(v[:,c+1].astype(np.uint16)<<8);s=np.diff(w,prepend=np.uint16(0)).astype(np.uint16).astype(np.int16).astype(np.int32);z=((s<<1)^(s>>15)).astype(np.uint16);o+=[(z&255).astype(np.uint8),(z>>8).astype(np.uint8)];c+=2
+        else:o.append(np.diff(v[:,c],prepend=np.uint8(0)).astype(np.uint8));c+=1
+    return np.concatenate(o)
+def idx3(ix): # distance to the highest vertex used so far
+    hi=np.maximum.accumulate(np.r_[0,ix[:-1].astype(np.int64)+1]);r=hi-ix.astype(np.int64);assert r.min()>=0;return np.concatenate([(r>>s&255).astype(np.uint8) for s in(0,8,16)])
 def pack(M_,bld):
     out=[];tot=0
     for k,L in sorted(M_.d.items()):
-        P=np.concatenate([a[0] for a in L]);Nn=np.concatenate([a[1] for a in L]);A=np.concatenate([a[2] for a in L])
+        P=np.concatenate([a[0] for a in L]);Nn=np.concatenate([a[1] for a in L]);A=np.concatenate([a[2] if not bld or a[2].shape[1]>6 else np.c_[a[2],np.full(len(a[2]),127)] for a in L])
         o=np.array([X0+(k//100+.5)*CH,Y0+(k%100+.5)*CH,0]);q=np.round((P-o)*200).clip(-32767,32767).astype(np.int16)
         ns=np.round(Nn*127).clip(-127,127).astype(np.int8)
         r=np.zeros(len(P),dtype=[('p','<i2',4),('n','i1',4)]+([('u','<i2',2),('d','u1',4)] if bld else [('d','u1',4)]))
         r['p'][:,0]=q[:,0];r['p'][:,1]=q[:,2];r['p'][:,2]=-q[:,1];r['n'][:,0]=ns[:,0];r['n'][:,1]=ns[:,2];r['n'][:,2]=-ns[:,1]
-        if bld:r['u']=A[:,:2];r['d']=A[:,2:].clip(0,255)
+        if bld:r['u']=A[:,:2];r['d']=A[:,2:6].clip(0,255);r['n'][:,3]=A[:,6]
         else:r['d']=A.clip(0,255)
         u,inv=np.unique(r.view(f'V{r.itemsize}'),return_inverse=True)
         # reorder by first use
         first=np.full(len(u),len(inv));np.minimum.at(first,inv,np.arange(len(inv)));od=np.argsort(first);rk=np.empty_like(od);rk[od]=np.arange(len(od));u=u[od];inv=rk[inv].astype(np.uint32)
         raw=np.frombuffer(u.tobytes(),np.uint8).reshape(len(u),-1)
-        out.append(dict(o=[float(o[0]-OX),0,float(-(o[1]-OY))],v=put(raw),n=len(u),i=put(inv)));tot+=len(inv)//3
+        out.append(dict(o=[float(o[0]-OX),0,float(-(o[1]-OY))],v=put(planes(raw)),n=len(u),i=[put(idx3(inv))[0],len(inv)]));tot+=len(inv)//3
     print('tris',tot);return out
-meta['ground']=pack(GM,0);meta['bld']=pack(BM,1);meta['paint']=pack(MM,0);meta['water']=pack(flat_w,0)
+meta['ground']=pack(GM,0);meta['bld']=pack(BM,1);meta['det']=pack(DM,1);meta['ops']=put(OA.reshape(-1));meta['paint']=pack(MM,0);meta['water']=pack(flat_w,0)
 f32=lambda a:put(np.array(a,np.float32))
 meta['H']=dict(o=put(np.round((HH+10)*500).astype(np.uint16)),w=HH.shape[1],h=HH.shape[0],x=X0-OX,y=Y0-OY,s=2)
 meta['S']=dict(o=put(S),w=S.shape[1],h=S.shape[0],x=X0-OX,y=Y0-OY,s=.5)
 meta['trees']=f32(trees);meta['shrubs']=f32(shrubs);meta['segs']=f32(segs)
 meta['lamps']=[[round(v,2) for v in l] for l in lamps];meta['bol']=[[round(v,2) for v in l] for l in bol];meta['bench']=[[round(v,2) for v in l] for l in bench];meta['bins']=[[round(v,2) for v in l] for l in bins]
+meta['hd']=[round(float(q),2) for a,b,h in HD for q in(a[0]-OX,a[1]-OY,b[0]-OX,b[1]-OY,h,float(Hg(*((a+b)/2)))+KH) ] if HD else []
+pits=[]
+for g,p in load('put'):
+    q=g if g.geom_type=='Point' else g.centroid
+    if lapL.distance(q)>16:continue
+    s_=lapL.project(q);a_=np.array(lapL.interpolate(max(s_-1,0)).coords[0]);b_=np.array(lapL.interpolate(s_+1).coords[0]);pits+=[round(q.x-OX,2),round(q.y-OY,2),0,round(math.atan2(b_[1]-a_[1],b_[0]-a_[0]),2),{'kolk':0,'inspectie- / rioolput':1}.get(p.get('plus_type'),2)]
+meta['pits']=pits;print('hedge pieces',len(HD),'pits',len(pits)//5)
 meta['bars']=[[round(v,2) for v in l] for l in bars];meta['cars']=cars
 meta['lap']=f32(lap-[OX,OY]);meta['route']=f32(c-[OX,OY]);meta['hump']=HUMP;meta['cn']=list(CN-[OX,OY]);meta['cs']=list(CS-[OX,OY]);meta['wl']=WL
 meta['bbox']=[X0-OX,Y0-OY,X1-OX,Y1-OY]

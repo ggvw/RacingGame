@@ -1,39 +1,42 @@
+# evening sky, upper hemisphere down to 8 degrees below the horizon; layered clouds with soft, eroded edges lit from the sun side
 import numpy as np,cv2,math
 from scipy import ndimage as nd
-w,hh,n=3072,1536,2048
-def field(seed,s0,p,o=8):
-    z=0
+w,hh,n=4096,1120,2048;BOT=8.4375
+def noise(seed,s):f=nd.gaussian_filter(np.random.default_rng(seed).standard_normal((n,n)).astype(np.float32),s,mode='wrap') if s<40 else cv2.resize(nd.gaussian_filter(np.random.default_rng(seed).standard_normal((n//8,n//8)).astype(np.float32),s/8,mode='wrap'),(n,n),interpolation=cv2.INTER_CUBIC);return (f/f.std()).astype(np.float32)
+def fbm(seed,s0,p,o):
+    z=0;a=1.
     for i in range(o):
         s=s0/2**i
-        if s<.5:break
-        z=z+nd.gaussian_filter(np.random.default_rng(seed+i).standard_normal((n,n)).astype(np.float32),s,mode='wrap')*s*(p**i)*1.0
+        if s<.6:break
+        z=z+noise(seed+i,s)*a;a*=p
     return ((z-z.mean())/z.std()).astype(np.float32)
-z=field(40,130,.72);z2=field(80,60,.8);cir=nd.gaussian_filter(np.random.default_rng(9).standard_normal((n,n)).astype(np.float32),(3,46),mode='wrap');cir=(cir/cir.std()).astype(np.float32)
-az=(np.arange(w)+.5)/w*2*np.pi-np.pi;el=np.pi/2-(np.arange(hh)+.5)/hh*np.pi;AZ,EL=np.meshgrid(az,el)
+az=(np.arange(w)+.5)/w*2*np.pi-np.pi;el=np.radians(90-(np.arange(hh)+.5)/hh*(90+BOT));AZ,EL=np.meshgrid(az.astype(np.float32),el.astype(np.float32))
 dx,dy,dz=np.cos(EL)*np.sin(AZ),np.sin(EL),-np.cos(EL)*np.cos(AZ)
-sa,se=math.radians(278),math.radians(14);sd=np.array([math.cos(se)*math.sin(sa),math.sin(se),-math.cos(se)*math.cos(sa)])
-cs=np.clip(dx*sd[0]+dy*sd[1]+dz*sd[2],-1,1);c0=np.clip(cs,0,1)
-e=np.clip(dy,0,1)[...,None]
-# linear light
-zen=np.array([.085,.17,.36]);mid=np.array([.27,.39,.56]);hor=np.array([.98,.70,.44]);ho2=np.array([.52,.56,.62])
-toward=(.5+.5*(dx*sd[0]+dz*sd[2])/np.maximum(np.hypot(dx,dz),1e-3))[...,None]**1.6
-H=ho2*(1-toward)+hor*toward;sky=zen+(mid-zen)*np.exp(-e*3.2)+(H-mid)*np.exp(-e*9.5)
-sky+=np.array([1.,.62,.28])*(c0**4*.30+c0**30*.75+c0**350*1.2)[...,None]
-def layer(f,h,sc,th,sf,off):
-    k=sc/np.maximum(dy+h,.012);mx=dx*k+off;my=dz*k+off*.7
-    g=lambda ox,oy:cv2.remap(f,((mx+ox)%n).astype(np.float32),((my+oy)%n).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
-    d=g(0,0);c=np.clip((d-th)/sf,0,1);c=c*c*(3-2*c);sh=0
-    for q in(8,20,42):sh=sh+np.clip((g(sd[0]*q,sd[2]*q)-th+.15)/sf,0,1)
-    return c,np.exp(-sh*.62),d
-c,l,d=layer(z,.075,190,.35,.95,700)
-sun=np.array([1.45,.98,.60]);sh=np.array([.27,.29,.37]);col=sh+(sun-sh)*(l*(.55+.45*(1-c)))[...,None]
-rim=(c0**5*(1-c)*c*4)[...,None]*np.array([1.6,1.0,.5]);col=col*(0.8+.35*toward)+rim
-a=(c*np.clip(dy/.05,0,1)**.7*.95)[...,None]
-c2,l2,_=layer(cir,.10,150,.3,2.2,300);a2=(c2*.17*np.clip(dy/.12,0,1))[...,None];sky=sky*(1-a2)+(np.array([.95,.84,.74])*(.55+.5*toward))*a2
-sky=sky*(1-a)+col*a
-hz=(np.exp(-np.clip(dy,0,1)/.05)*.8)[...,None];sky=sky*(1-hz)+H*1.02*hz
-b=dy<0;sky[b]=np.array([.15,.135,.115])
-enc=np.clip(sky/1.6,0,1)**(1/2.2)   # stored with headroom, decoded in the shader
-cv2.imwrite('../sky.jpg',(enc*255+np.random.default_rng(1).normal(0,.5,(hh,w,1)))[:,:,::-1].clip(0,255).astype(np.uint8),[1,92])
-ev=cv2.resize(sky.astype(np.float32),(1024,512),interpolation=cv2.INTER_AREA);lu=(ev@np.array([.25,.6,.15],np.float32))[...,None];ev=ev*.75+lu*.25;cv2.imwrite('../env.jpg',((np.clip(ev/1.6,0,1)**(1/2.2))*255)[:,:,::-1].astype(np.uint8),[1,94])
-v=np.clip(sky*1.1,0,None);v=np.clip((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14),0,1)**(1/2.2);0 and cv2.imwrite('/tmp/sky.jpg',cv2.resize((v[:hh//2+40]*255).astype(np.uint8)[:,:,::-1],(1536,404)))
+sa,se=math.radians(278),math.radians(14.5);sd=np.array([math.cos(se)*math.sin(sa),math.sin(se),-math.cos(se)*math.cos(sa)])
+cs=np.clip(dx*sd[0]+dy*sd[1]+dz*sd[2],-1,1);c0=np.clip(cs,0,1);e=np.clip(dy,0,1)[...,None]
+zen=np.array([.090,.175,.350]);mid=np.array([.285,.405,.560]);hor=np.array([1.0,.735,.480]);ho2=np.array([.55,.585,.640])
+tw=(.5+.5*(dx*sd[0]+dz*sd[2])/np.maximum(np.hypot(dx,dz),1e-3))[...,None]**1.5
+H=ho2*(1-tw)+hor*tw;sky=zen+(mid-zen)*np.exp(-e*3.0)+(H-mid)*np.exp(-e*8.5);sky+=np.array([1.,.64,.30])*(c0**4*.26+c0**24*.55+c0**260*1.1)[...,None]
+warpx,warpy=fbm(300,90,.55,4),fbm(320,90,.55,4)
+def proj(h,sc,ox,oy):k=sc/np.maximum(dy+h,.010);return dx*k+ox,dz*k+oy
+def smp(f,x,y):return cv2.remap(f,(x%n).astype(np.float32),(y%n).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
+sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+sunc=np.array([1.55,1.10,.72]);shc=np.array([.30,.325,.405])
+# high veil of thin cirrus, torn by wind
+cx=fbm(60,60,.62,6);x,y=proj(.16,210,900,200);wx,wy=smp(warpx,x*.6,y*.6)*26,smp(warpy,x*.6,y*.6)*26;u=(x+wx)*.42+(y+wy)*.18;v=-(x+wx)*.30+(y+wy)*1.05
+ci=smp(cx,u,v)*.6+smp(cx,u*2.7+300,v*2.7)*.3+smp(warpx,x*.35,y*.35)*.5;a=(sst(.15,2.3,ci)*.42*sst(.02,.22,dy))[...,None];sky=sky*(1-a)+(np.array([1.02,.90,.78])*(.62+.55*tw)+np.array([.9,.55,.25])*(c0**10)[...,None]*.5)*a
+# scattered fair-weather clouds
+base=fbm(40,120,.52,4);det=fbm(140,17,.66,5)
+x,y=proj(.085,205,640,430)
+def dens(ox,oy):
+    xx,yy=x+ox,y+oy;b=smp(base,xx,yy)+.42*smp(warpx,xx*.37+50,yy*.37);d=smp(det,xx*1.3,yy*1.3);r=b-.62+.30*d;return r-(.26*np.abs(smp(det,xx*3.1+99,yy*3.1)))*(1-sst(.0,.9,r))
+d=dens(0,0);far=sst(.02,.20,dy);al=sst(.0,.42+.25*(1-far),d);thick=sst(.0,1.5,d)
+sh=0
+for q,k in((5,.9),(12,.8),(26,.6),(48,.4)):sh=sh+np.clip(dens(sd[0]*q,sd[2]*q),0,1.4)*k
+L=np.exp(-sh*.95);pw=1-.55*np.exp(-thick*3.0);lit=(L*pw*1.25+.10*(1-thick))[...,None]
+col=shc*(1.05-.30*thick[...,None])+(sunc-shc)*np.clip(lit,0,1.15);col=col*(.82+.32*tw)+np.array([1.9,1.2,.62])*(c0**7*(1-thick)**2*al)[...,None]*1.3
+aa=(al*sst(.0,.07,dy)*.97)[...,None];col=col*(1-.45*np.exp(-e*9))+H*.45*np.exp(-e*9);sky=sky*(1-aa)+col*aa
+hz=(np.exp(-np.clip(dy,0,1)/.045)*.82)[...,None];sky=sky*(1-hz)+H*1.02*hz;b=dy<0;t=np.clip(-dy/.05,0,1)[...,None];sky=np.where(b[...,None],H*1.02*(1-t)+np.array([.30,.275,.24])*t,sky)
+enc=np.clip(sky/1.6,0,1)**(1/2.2);cv2.imwrite('../sky.jpg',(enc*255+np.random.default_rng(1).normal(0,.6,(hh,w,1)))[:,:,::-1].clip(0,255).astype(np.uint8),[1,90])
+full=np.zeros((2048,4096,3),np.float32);full[:hh]=sky;full[hh:]=np.array([.15,.135,.115]);full[1024:]=np.array([.16,.142,.12])
+ev=cv2.resize(full,(1024,512),interpolation=cv2.INTER_AREA);lu=(ev@np.array([.25,.6,.15],np.float32))[...,None];ev=ev*.75+lu*.25;cv2.imwrite('../env.jpg',((np.clip(ev/1.6,0,1)**(1/2.2))*255)[:,:,::-1].astype(np.uint8),[1,94])

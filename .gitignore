@@ -4,6 +4,7 @@ tools/package-lock.json
 tools/tiles/
 tools/bgt_*.json
 tools/bag.json
+tools/bag_vbo.json
 tools/*.tif
 tools/*.pkl
 tools/ortho.png
