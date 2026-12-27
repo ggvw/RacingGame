@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Rondje Zuilen</title>
-<meta name="claude:search" content="Een 3D-racegame op een rondje door Utrecht-Zuilen, van de Adriaan van Bergenstraat via Pionstraat, Prinses Irenelaan, J.M. de Muinck Keizerlaan en Prins Bernhardlaan, in laat zonlicht, gebouwd op open geodata. Je kiest een elektrische crossover, fiets, fatbike, quad of brandweerauto en racet tegen drie rivalen of rijdt een tijdrit. Werkt met touch en toetsenbord. Street racing game, Utrecht, driving simulator.">
+<meta name="claude:search" content="Een 3D-racegame op een rondje door Utrecht-Zuilen, van de Adriaan van Bergenstraat via Pionstraat, Prinses Irenelaan, J.M. de Muinck Keizerlaan en Prins Bernhardlaan, in laat zonlicht, gebouwd op open geodata. Je kiest een elektrische crossover, fiets, fatbike, quad, kart of brandweerauto en racet tegen drie rivalen of rijdt een tijdrit. In Magic Kart schiet je met spreuken en pak je speed boosts. Werkt met touch en toetsenbord. Street racing game, Utrecht, driving simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -59,7 +59,8 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
  <div id="tl"><div id="pos"></div><div id="time">0:00.0</div><div id="sub"></div></div>
  <div id="street" class="sign">Adriaan van Bergenstraat</div>
  <canvas id="map"></canvas>
- <div id="msg" role="status"></div>
+ <div id="fxl"></div><div id="msg" role="status"></div><div id="mel" role="status"></div><div id="wrn" hidden>Vonk achter je!</div>
+ <button id="itm" hidden></button>
  <div id="touch" hidden>
   <div id="steer"><div id="knob"><i></i></div></div>
   <button id="aL" class="arr" aria-label="Links">‹</button><button id="aR" class="arr" aria-label="Rechts">›</button>
@@ -74,24 +75,40 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
 </div>
 
 <style>
+#itm{pointer-events:auto;touch-action:none;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;color:#fff;background:radial-gradient(circle at 50% 38%,#1c2c52cc,#0b1230cc);border:3px solid var(--k,#fff5);text-shadow:0 1px 3px #000;transition:transform .12s}
+#itm svg{width:50px;height:50px;fill:none;stroke:var(--k,#fff);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#itm svg.leeg{opacity:.45;width:34px;height:34px;stroke:#fff}
+#itm span{font-size:13px;font-weight:700;line-height:1.1;max-width:88px}#itm b{position:absolute;right:2px;top:2px;min-width:28px;height:28px;border-radius:14px;background:var(--k);color:#0b1230;font-size:17px;line-height:30px;text-shadow:none}
+#itm em{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:3px 8px 1px;border-radius:5px;background:#fff;color:#0b1230;font:700 11.5px/1.2 inherit;font-style:normal;font-size:11.5px;text-shadow:none}#itm.vol{box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 30%,transparent),0 0 26px color-mix(in srgb,var(--k) 70%,transparent)}#itm.on,#itm.af{background:radial-gradient(circle at 50% 38%,#3a5296ee,#16245aee)!important;color:#fff;transform:scale(.94)}
+#mel{top:19%;left:50%;transform:translateX(-50%);padding:7px 16px 5px;border-radius:8px;background:#0b1230d9;font-weight:700;font-size:18px;white-space:nowrap;opacity:0;transition:opacity .2s;border-left:5px solid #9db4ff}#mel.vonk{border-color:#ffb84a}#mel.ijs{border-color:#8fdcff}#mel.stroop{border-color:#f0a045}#mel.raak{border-color:#7fd48a}
+#wrn{top:29%;left:50%;transform:translateX(-50%);padding:6px 14px 4px;border-radius:8px;background:#c8432f;font-weight:900;font-size:17px;white-space:nowrap;animation:wr .36s infinite alternate}@keyframes wr{to{background:#ff8a1f}}
+#fxl{inset:0;opacity:0;transition:opacity .15s}#fxl.ijs{background:radial-gradient(ellipse at 50% 50%,#0000 42%,#9fdcff66 72%,#e4f7ffdd 100%)}#fxl.str{background:radial-gradient(ellipse at 50% 60%,#0000 46%,#b5600a66 76%,#6b2f02cc 100%)}
+.mk.auto #brk{right:calc(max(18px,env(safe-area-inset-right)) + 128px);width:84px;height:64px}.mk.auto #drf{right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 74px);width:84px;height:52px}
+.mk:not(.auto) #gas{bottom:max(20px,env(safe-area-inset-bottom))}.mk.pd #itm{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 140px);width:96px;height:96px}.mk.pd #drf{right:calc(max(14px,env(safe-area-inset-right)) + 100px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 104px);width:84px}
+@media(orientation:portrait){#itm{width:104px;height:104px}.mk.auto #brk,.mk.auto #drf{width:76px;height:58px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 118px);right:max(18px,env(safe-area-inset-right))}.mk.auto #drf{right:calc(max(18px,env(safe-area-inset-right)) + 86px)}#mel{top:32%}#wrn{top:38%}}
+@media(max-height:420px){#itm{width:108px;height:108px}#mel{font-size:16px}#wrn{top:31%;font-size:15px}}
+</style>
+<style>
 #menu{position:fixed;inset:0;display:flex;gap:14px;flex-direction:column;justify-content:space-between;overflow:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:linear-gradient(180deg,#06204599,#0620450a 38%,#06204500 55%,#062045cc)}
 #menu h1{margin:0;font-size:clamp(36px,7vw,52px);font-weight:900;line-height:1.02;text-shadow:0 2px 14px #0008}
 #signs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#signs span{padding:4px 12px 2px;font-weight:700;font-size:15px}
 #panel{display:grid;gap:12px;max-width:760px}
-#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #modes button{padding:13px 12px 10px;text-align:left;font-weight:900;font-size:19px;line-height:1.15;background:#fff;color:#0a2c5c;border-radius:8px}
-#modes button:first-child{background:var(--red);color:#fff}
+#modes button:first-child{background:var(--red);color:#fff}#modes #mMagic{background:linear-gradient(115deg,#6b2ad6,#1f62d8);color:#fff}#mMagic[aria-busy=true]{opacity:.7}
 #modes small{display:block;font-weight:500;font-size:13px;margin-top:3px}
 #opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .seg{display:flex;align-items:center;gap:6px;font-size:14px}.seg button{min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;background:#0b1a2caa;font-weight:700;font-size:14px}.seg button[aria-pressed=true]{background:#fff;color:#0a2c5c}
-#oV{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:600px}#oV button{min-width:0;padding:6px 2px 5px;display:grid;justify-items:center;gap:2px;line-height:1.1}#oV svg{width:46px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#oV button[aria-busy=true]{opacity:.55}
+#oV{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:760px}#oV button{min-width:0;padding:6px 2px 5px;display:grid;justify-items:center;gap:2px;line-height:1.1}#oV svg{width:46px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#oV button[aria-busy=true]{opacity:.55}
 #bO{display:none;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 14px;border-radius:8px;background:#0b1a2caa;font-weight:700;font-size:14px;text-align:left}#bO small{font-weight:500;font-size:13px;opacity:.9}#bO[aria-expanded=true]{background:#fff;color:#0a2c5c}
 .seg .col{width:44px;padding:0;border:3px solid #0000;background-clip:padding-box}.seg .col[aria-pressed=true]{border-color:#fff}
 #help{font-size:13px;text-shadow:0 1px 4px #000}
 #res{margin:0;font-size:17px;font-weight:700}
 @media(max-width:640px),(max-height:480px){#bO{display:flex}#panel:not(.open) :is(#opts,#help,#help2){display:none}#modes{gap:8px}#modes button{padding:12px 8px 9px;text-align:center;font-size:17px}#modes small{display:none}#modes #best:not(.rec){display:none}#modes #best.rec{display:block;font-size:11.5px;margin-top:2px;white-space:nowrap}}
-@media(max-width:640px){#signs{gap:5px;margin-top:8px}#signs span{font-size:11.5px;padding:2px 7px 0;border-width:1.5px}#oV{gap:6px}#oV button{font-size:clamp(10.5px,3.05vw,12.5px);letter-spacing:-.015em}#oV svg{width:40px;height:23px}}
+@media(max-width:640px){#modes{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-height:480px){#modes{gap:6px}#modes button{font-size:14.5px;padding:12px 4px 9px}}
+@media(max-width:640px){#signs{gap:5px;margin-top:8px}#signs span{font-size:11.5px;padding:2px 7px 0;border-width:1.5px}}
+@media(max-width:640px) and (min-height:481px){#oV{gap:7px;grid-template-columns:repeat(3,auto)}#oV button{font-size:clamp(11px,3.5vw,13.5px);min-height:46px;grid-auto-flow:column;justify-content:start;align-items:center;gap:6px;padding:4px 7px}#oV svg{width:clamp(24px,8.8vw,36px);height:22px}}
 @media(max-height:480px){#menu{gap:10px}#menu h1{font-size:32px}#signs{display:none}#panel{gap:9px;max-width:54%}#panel.open{max-width:none}#oV{gap:6px}#oV button{font-size:12px;letter-spacing:-.01em}#oV svg{width:38px;height:21px}}
+@media(max-height:480px) and (max-width:780px){#panel{max-width:62%}#oV{gap:5px;grid-template-columns:repeat(6,auto)}#oV button{font-size:11px;padding:6px 3px 5px}#oV svg{width:30px;height:18px}#modes button{font-size:13px;white-space:nowrap}}
 </style>
 <div id="menu" hidden>
  <div id="kop"><h1 id="mt">Rondje Zuilen</h1><div id="signs"><span class="sign">Adriaan van Bergenstraat</span><span class="sign">Pionstraat</span><span class="sign">Prinses Irenelaan</span><span class="sign">J.M. de Muinck Keizerlaan</span><span class="sign">Prins Bernhardlaan</span></div></div>
@@ -100,6 +117,7 @@ button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
   <div class="seg" id="oV" role="group" aria-label="Voertuig"></div>
   <div id="modes">
    <button id="mRace">Race<small>Tegen drie rivalen</small></button>
+   <button id="mMagic">Magic Kart<small>Schieten en speed boosts</small></button>
    <button id="mTime">Tijdrit<small id="best">Rijd tegen je eigen schim</small></button>
    <button id="mFree">Vrij rijden<small>Verken de buurt op je gemak</small></button>
   </div>
