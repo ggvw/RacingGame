@@ -642,7 +642,7 @@ function phys(p,inp,dt){const M_=V.M,LA=V.a,LB=V.b;
   p.slip=0;if(!p.air){const m=mu*G*1.05/max(sp,1),rk=clamp(p.u*Math.tan(p.st)/(LA+LB),-m,m);p.u+=dt*(F-drag)/M_;p.r=lerp(p.r,rk,min(1,dt*10));p.v*=exp(-dt*7);if(inp.th<=0&&sp<.25&&inp.br<=0)p.u*=.9}
  }else{
  const long=F/Fm||0,lat=sqrt(max(.12,1-long*long*.72));
- const ud=max(sp,2.5),af=atan2(p.v+LA*p.r,ud)-p.st*sign(p.u||1),ar=atan2(p.v-LB*p.r,ud);
+ const ud=max(sp,2.5),wv=p.v+LA*p.r,c0=cos(p.st),s0=sin(p.st),af=atan2(wv*c0-p.u*s0,max(abs(p.u*c0+wv*s0),2.5)),ar=atan2(p.v-LB*p.r,ud); // slip seen from the front wheel itself: none at standstill, so you can pull away with the wheel turned
  const pac=(a,D)=>-D*sin(1.38*atan2(a*10.5,1));const Ff=pac(af,Fm*.5*lat),hb=hbk&&sp>3?.42:1,Fr=pac(ar,Fm*.5*(inp.th>.5&&long>0?lerp(1,lat,.7):lat)*hb*1.04);
  if(hbk&&sp>1)F-=M_*2.2*sign(p.u);if(kd)F-=M_*.5;
  p.slip=p.air?0:max(abs(ar),abs(af)*.7)*min(1,sp/6);if(kd&&abs(inp.st)>.25&&!p.air)p.slip=max(p.slip,.27);
@@ -725,24 +725,28 @@ function magisch(){ // Magic Kart: everyone drives a kart; the first time the sp
 function start(m){if(wis){wis.then(()=>start(m));return}mode=m;if(m!=='magic')MG?.stop();Object.assign(P,{bst:0,spin:0,draai:0,ice:0,slow:0,sh:0,inv:0,dl:0,da:0,it:null,rol:0});profile();audio();AC?.resume?.();paused=false;fin=false;clock=0;for(const a of rivals)scene.remove(a.g);rivals=[];
  paint();const s0=W.start-kop();let ps=s0,po=0;startvak(m==='race'?4:m==='magic'?6:1);
  if(m==='race'||m==='magic'){const L=m==='magic'?RN:RN.slice(0,3),G2=pool[opt.veh]??=[];L.forEach(([n,c,k],i)=>{const g=G2[i]??=nieuw(c,i+1,MOB?'lo':''),s=s0-i*V.gap,o=i%2?-V.so:V.so;scene.add(g);const a={n,g,s,o,i:i+1,hex:'#'+new T.Color(c).getHexString(),lane:V.lane[i]??0,k,v:0,yaw:0,prog:s-W.start,x:0,z:0,y:0,kick:0,wheel:0,pitch:0};const q=LN[idx(s)];a.yaw=atan2(q.tx,q.tz);a.y=gnd(q.x,q.z);rivals.push(a)});ps=s0-L.length*V.gap;po=-V.so}
- place(P,ps,po);P.s=ps;P.prog=ps-W.start;P.lap=0;P.gi=P.i;stuck=0;P.near=0;P.off=po;P.best=0;P.maxp=P.prog;P.done=0;steps=0;ghostRec=[];lapT=0;
+ place(P,ps,po);P.s=ps;P.prog=ps-W.start;P.lap=0;stuck=0;traag=0;P.near=0;P.off=po;steps=0;ghostRec=[];lapT=0;
  ghostBest=m==='time'?store.get('ghost3-'+vk(),null):null;if(ghostBest)schim();if(ghost)ghost.visible=!!ghostBest;
  for(const a of rivals){a.v=0;rivalStep(a,.001,false);a.v=0}
  if(m==='magic'){MG.start(rivals);tips=0}$('menu').hidden=true;$('hud').hidden=false;state='play';cd=m==='free'?0:3.6;hudMode();camSnap=true;lodT=0;if(MOB){const d=document.documentElement;try{d.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}catch{}}
  if(MOB&&innerHeight>innerWidth&&!store.get('rot',0)){msg('Draai je telefoon voor meer zicht',2.5);store.set('rot',1)}}
-let lapT=0,camSnap=true,stuck=0;
+let lapT=0,camSnap=true,stuck=0,vastX=0,vastZ=0;
 function knoppen(){$('drf').textContent=(VE[opt.veh]||VE.auto).knop;$('drf').classList.toggle('aan',sir);$('oC').hidden=opt.veh==='brandweer';const k={fiets:'bel',fatbike:'toeter',brandweer:'sirene',kart:'drift'}[opt.veh]||(TOUCH?'drift':'handrem');$('help').textContent=TOUCH?`Links schuif je om te sturen, rechts zitten rem en ${k}.`:`Pijltjes of WASD rijden, spatie ${k}, C camera, R terug op de weg, Esc pauze. In Magic Kart: spatie schieten, shift drift. Een gamepad werkt ook.`}
 function hudMode(){knoppen();$('hud').classList.toggle('mk',mode==='magic');$('itm').hidden=mode!=='magic';$('mel').style.opacity=0;$('wrn').hidden=true;itL=null;$('touch').hidden=!TOUCH;$('hud').classList.toggle('auto',opt.auto);$('hud').classList.toggle('pd',TOUCH&&!opt.auto);$('knob').parentElement.style.display=opt.steer==='duim'?'':'none';$('aL').style.display=$('aR').style.display=opt.steer==='duim'?'none':''}
 function pause(){if(state!=='play')return;state='menu';paused=true;$('mt').textContent='Pauze';$('res').hidden=true;$('mGo').hidden=false;$('menu').hidden=false}
 function resume(){audio();AC?.resume?.();paused=false;$('menu').hidden=true;state='play';hudMode()}
-function finish(te){fin=true;const t=clock-te;let r='';if(mode==='race'||mode==='magic'){const pl=1+rivals.filter(a=>a.fin).length;const nm=['Gewonnen!','Tweede!','Derde','Vierde','Vijfde','Zesde'][pl-1];msg(nm,3);r=`${nm}${nm.endsWith('!')?'':'.'} Je reed ${opt.laps} ${opt.laps>1?'rondes':'ronde'} in ${fmt(t)}.`}
+function finish(te){fin=true;traag=1.8;for(const[f,d]of[[660,120],[880,240],[1320,360]])setTimeout(()=>blip(f,.3,.14),d);const t=clock-te;let r='';if(mode==='race'||mode==='magic'){const pl=1+rivals.filter(a=>a.fin).length;const nm=['Gewonnen!','Tweede!','Derde','Vierde','Vijfde','Zesde'][pl-1];msg(nm,3);r=`${nm}${nm.endsWith('!')?'':'.'} Je reed ${opt.laps} ${opt.laps>1?'rondes':'ronde'} in ${fmt(t)}.`}
  setTimeout(()=>{if(state!=='play'||!fin)return;state='menu';paused=false;$('mt').textContent='Rondje Zuilen';$('mGo').hidden=true;$('res').textContent=r;$('res').hidden=!r;$('menu').hidden=false},3200)}
-function reset(){if(state!=='play')return;const j=mode==='free'?near(P.x,P.z).i:P.gi??P.i,pr=P.prog;let d=cum[j]-P.s;d-=round(d/W.ll)*W.ll;place(P,cum[j],0);P.prog=pr+d;P.s=cum[j];P.near=0;stuck=0;P.gh=3;camSnap=true}
-function lapLogic(dt){const e=near(P.x,P.z,P.i,14),n=LN[e.i];P.i=e.i;P.near=e.d;const ds=(P.x-n.x)*n.tx+(P.z-n.z)*n.tz;P.off=(P.x-n.x)*-n.tz+(P.z-n.z)*n.tx;const s=cum[e.i]+ds;let d=s-P.s;d-=round(d/W.ll)*W.ll;P.s=s;if(abs(d)<30)P.prog+=d;
- if(e.d<5&&sin(P.yaw)*n.tx+cos(P.yaw)*n.tz>.3)P.gi=e.i;stuck=abs(P.u)<.8&&(I.th>0||I.br>0)&&cd<=0&&!fin?stuck+dt:0;if(stuck>2.6){reset();msg('Terug op de weg',1);return}
+function reset(){if(state!=='play')return;const j=mode==='free'?near(P.x,P.z).i:P.i,pr=P.prog;let d=cum[j]-P.s;d-=round(d/W.ll)*W.ll;place(P,cum[j],0);P.prog=pr+d;P.s=cum[j];P.near=0;stuck=0;P.gh=3;camSnap=true}
+// Progress is always the place on the map: every metre the position moves along the lap counts, forwards and back, however you drive.
+// Off the line we look further ahead and behind, so the other side of a roundabout or the second carriageway keeps its place in the lap.
+function volg(){const e=near(P.x,P.z,P.i,14);if(e.d<7)return e;const w=near(P.x,P.z,P.i,70);return w.d<e.d-2?w:e}
+function lapLogic(dt){const e=volg(),n=LN[e.i];P.i=e.i;P.near=e.d;const ds=(P.x-n.x)*n.tx+(P.z-n.z)*n.tz;P.off=(P.x-n.x)*-n.tz+(P.z-n.z)*n.tx;const s=cum[e.i]+ds;let d=s-P.s;d-=round(d/W.ll)*W.ll;P.s=s;P.prog+=d;
+ // stuck is measured on the map as well, because wheels can keep turning against a tree
+ if(hypot(P.x-vastX,P.z-vastZ)>1||cd>0||fin||!(I.th>0||I.br>0)){vastX=P.x;vastZ=P.z;stuck=0}else stuck+=dt;if(stuck>2.8){reset();msg('Terug op de weg',1);return}
 
- const dot=sin(P.yaw)*n.tx+cos(P.yaw)*n.tz;wrong=mode!=='free'&&dot<-.5&&P.u>4&&e.d<9?wrong+dt:0;if(wrong>1.1&&msgT<=0){const g=near(P.x,P.z);/* on the other lane we may simply be out of window */if(g.d<e.d-1.2&&mode!=='race'&&false)P.i=g.i;msg('Verkeerde kant op',.6)}
- if(e.d>48&&mode!=='free'){reset();msg('Terug op de weg',1)}
+ const dot=sin(P.yaw)*n.tx+cos(P.yaw)*n.tz;wrong=mode!=='free'&&dot<-.5&&P.u>4&&e.d<9?wrong+dt:0;if(wrong>1.1&&msgT<=0)msg('Verkeerde kant op',.6);
+ if(e.d>64&&mode!=='free'){reset();msg('Terug op de weg',1)}
  if(mode==='free'){const g=near(P.x,P.z);P.i=g.i;if(g.d>62){reset();msg('Terug op de weg',1)}return}
  const over=P.prog+V.ns-(P.lap+1)*W.ll;if(over>=0&&!fin){P.lap++;const te=min(dt,over/max(P.u,1)),t=lapT-te;lapT=te;blip(880,.25);if(mode==='time'){const b=store.get('best3-'+vk(),0);if(!b||t<b){store.set('best3-'+vk(),+t.toFixed(2));store.set('ghost3-'+vk(),ghostRec);ghostBest=ghostRec;schim();ghost.visible=true;msg(b?`Record ${fmt(t)}`:fmt(t),2.2)}else msg(`${fmt(t)}  +${(t-b).toFixed(1)}`,2.2);ghostRec=[];bests()}else if(P.lap>=opt.laps)finish(te);else msg(`Ronde ${P.lap+1}`,1.2)}
  for(const a of rivals)if(!a.fin&&a.prog+V.ns>=opt.laps*W.ll){a.fin=true}}
@@ -750,7 +754,7 @@ function bests(){const b=store.get('best3-'+vk(),0);$('best').textContent=b?`Je 
 let acc=0;
 function sim(dt){acc=min(acc+dt,.1);const h=1/120;while(acc>=h){acc-=h;tick(h)}}
 function tick(h){input(h);const go=cd<=.6||mode==='free';let inp=I;if(cd>0){const b=Math.ceil(cd-.6);cd-=h;const a=Math.ceil(cd-.6);if(a!==b){if(a>0){msg(a,.9);blip(440,.15)}else{msg('Rijden!',.9);blip(880,.4)}}}
- if(!go)inp={st:I.st,th:0,br:0,hb:0};if(go&&!fin)inp=assist(I);if(fin)inp={st:auto(),th:0,br:.35*(P.u>1?1:0),hb:0};
+ if(!go)inp={st:I.st,th:0,br:0,hb:0};if(go&&!fin)inp=assist(I);if(fin)inp={st:auto(),th:0,br:.5*(P.u>1?1:0),hb:0};
  if(P.bst>0)P.bst-=h;if(V.kd&&go&&!fin){if(I.hb&&abs(I.st)>.25&&P.u>6&&!P.air)P.dl=min(2.2,(P.dl||0)+h);else if(P.dl>0){if(P.dl>.7)boost(P,P.dl>1.5?1.25:.65);P.dl=0}} // a long drift pays off
  if(P.spin>0)inp={st:0,th:0,br:P.u>3?.5:0,hb:0};else if(P.ice>0||P.slow>0){const m=G_.vm*(P.ice>0?.5:.42);inp={st:inp.st*(P.ice>0?.65:1),th:P.u>m?0:inp.th,br:P.u>m*1.4?max(inp.br,.3):inp.br,hb:0}}
  phys(P,inp,h);collide(P);if(go&&mode!=='free'&&!fin){clock+=h;lapT+=h}else if(mode==='free')clock+=h;for(const a of rivals)rivalStep(a,h,go);
@@ -822,7 +826,8 @@ function render(dt){uT.value+=dt;const g=state==='play';if(g)camera(dt);else men
  flocks(dt);if(!MOB||fr%2===0){sunUpdate();ren.shadowMap.needsUpdate=true}const cr=MOB?420:900;for(const m of chunks){m.visible=hypot(m.position.x-cam.position.x,m.position.z-cam.position.z)<(m.userData.r||cr)}
  cam.updateMatrixWorld();{const m=TIER<3&&opt.nat>0;if(m&&(TIER<1||fr%2===0))mirror();RU.rOn.value=m?1:0;RU.uW.value=opt.nat}fr++;
  FU.sm.value=sun.shadow.map?sun.shadow.map.texture:WT;FU.sM.value=sun.shadow.matrix;FU.smS.value.set(1/sun.shadow.mapSize.x,1/sun.shadow.mapSize.y);post(dt)}
-function loop(t){requestAnimationFrame(loop);const dt=min(.1,(t-last)/1000||.016);last=t;if(state==='play'){sim(dt);hud(dt)}render(dt);sound(P,dt);
+let traag=0; // slow motion right after the finish, so you see that it counts under the banner
+function loop(t){requestAnimationFrame(loop);const dt=min(.1,(t-last)/1000||.016),dv=dt*(traag>.6?.22:lerp(1,.22,traag/.6));last=t;traag=max(0,traag-dt);if(state==='play'){sim(dv);hud(dt)}render(dv);sound(P,dt);
  // keep it smooth: trade resolution for frame rate
  if(warm++>40&&dt<.12){ft+=dt;if(++fc===45){const a=ft/45;if(a>1/47){if(PR>1.15)PR=max(1.15,PR*.85);else if(TIER<1)TIER=1;else if(PR>.95)PR=.95;else if(TIER<2)TIER=2;else if(PR>.75)PR=.75;else if(TIER<3)TIER=3;else if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}size()}ft=fc=0}}}
 Promise.all([build(),haal(opt.veh).catch(e=>{console.error(e);opt.veh='auto'})]).then(async()=>{makeHB();profile();pcar=mijn[opt.veh]=nieuw(COLS[opt.col]??COLS[0],0,'hi');scene.add(pcar);fx();size();place(P,W.start+30,0);P.s=P.prog=0;startvak(4);mapInit();bests();lod();$('lt').textContent='Licht en materialen worden klaargezet';ren.setRenderTarget(A_);const rd=ren.compileAsync(scene,cam).catch(()=>{});ren.setRenderTarget(null);await Promise.race([rd,new Promise(r=>setTimeout(r,15000))]);state='menu';$('menu').hidden=false;$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);

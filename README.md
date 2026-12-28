@@ -2,7 +2,7 @@
 
 **Rondje Zuilen**: een 3D-racegame in de browser over een echt rondje door Utrecht-Zuilen.
 
-Route: Adriaan van Bergenstraat → Pionstraat → Prinses Irenelaan → J.M. de Muinck Keizerlaan → Prins Bernhardlaan → Burgemeester van Tuyllkade → Berlageplein (ruim 2,4 km). Start en finish liggen precies onder het spandoek in de Adriaan van Bergenstraat: een ronde telt zodra je neus de geblokte lijn raakt.
+Route: Adriaan van Bergenstraat → Pionstraat → Prinses Irenelaan → J.M. de Muinck Keizerlaan → Prins Bernhardlaan → Burgemeester van Tuyllkade → Berlageplein (ruim 2,4 km). Start en finish liggen precies onder het spandoek in de Adriaan van Bergenstraat: een ronde telt zodra je neus de geblokte lijn raakt, welke kant van een rotonde je onderweg ook neemt.
 
 ## Spelen
 
