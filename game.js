@@ -1,3 +1,4 @@
+import {setupMultiplayer} from './online.js';
 import * as T from 'three';
 import * as VT from './voertuigen.js';
 import * as MK from './magie.js';
@@ -620,7 +621,7 @@ function sound(p,dt){if(!AC)return;const t=AC.currentTime,on=state==='play'&&opt
  let b=99;for(const a of rivals)b=min(b,hypot(a.x-p.x,a.z-p.z));set(au.riv.o.frequency,q(240,0,300,48,62,70)+v*q(14,0,20,2.2,2.4,5));set(au.riv.v.gain,clamp(.05*(1-b/18),0,.04)*q(1,0,.5,2,2.4))}
 // bell, horn and siren; pigeons do not like them
 let sir=false,schrik=0;
-function actie(){if(state!=='play')return;if(mode==='magic'){if(!fin&&cd<=.6&&MG.gebruik()){const e=$('itm');if(/knop$|spatie$/.test($('mel').textContent))melT=0;e.classList.add('af');setTimeout(()=>e.classList.remove('af'),180)}return}const k=opt.veh;if(V.dr)return;schrik=.4;if(k==='fiets')for(let i=0;i<11;i++)setTimeout(()=>{blip(2240+i%2*24,.45,.055);blip(3570,.22,.028);blip(5120,.10,.014)},i*38);
+function actie(){if(onlineRace)return;if(state!=='play')return;if(mode==='magic'){if(!fin&&cd<=.6&&MG.gebruik()){const e=$('itm');if(/knop$|spatie$/.test($('mel').textContent))melT=0;e.classList.add('af');setTimeout(()=>e.classList.remove('af'),180)}return}const k=opt.veh;if(V.dr)return;schrik=.4;if(k==='fiets')for(let i=0;i<11;i++)setTimeout(()=>{blip(2240+i%2*24,.45,.055);blip(3570,.22,.028);blip(5120,.10,.014)},i*38);
  else if(k==='fatbike')for(const d of[0,240])setTimeout(()=>{blip(392,.20,.10,'square');blip(494,.20,.08,'square')},d);else{sir=!sir;$('drf').classList.toggle('aan',sir)}}
 
 // ---------------------------------------------------------------- physics
@@ -688,7 +689,7 @@ function rivalStep(a,dt,go){const i=idx(a.s),n=LN[i],n2=LN[(i+4)%nLap];const bs=
 
 // ---------------------------------------------------------------- input
 const K={},I={st:0,th:0,br:0,hb:0};let tst=0,tg=0,tb=0,th_=0;
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;K[e.code]=1;if(/Arrow|Space/.test(e.code)&&state==='play')e.preventDefault();if(e.repeat)return;if(mode==='magic'?/^(Space|KeyE|Enter)$/.test(e.code):e.code==='Space'||e.code==='KeyH')actie();if(e.code==='KeyC')nextCam();if(e.code==='KeyR')reset();if(e.code==='Escape'||e.code==='KeyP')state==='play'?pause():paused&&resume()});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.target.matches?.('input,select'))return;K[e.code]=1;if(/Arrow|Space/.test(e.code)&&state==='play')e.preventDefault();if(e.repeat)return;if(mode==='magic'?/^(Space|KeyE|Enter)$/.test(e.code):e.code==='Space'||e.code==='KeyH')actie();if(e.code==='KeyC')nextCam();if(e.code==='KeyR')reset();if(e.code==='Escape'||e.code==='KeyP')state==='play'?pause():paused&&resume()});
 addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0});
 function hold(id,f){const e=$(id),ids=new Set;e.addEventListener('pointerdown',v=>{v.preventDefault();ids.add(v.pointerId);try{e.setPointerCapture(v.pointerId)}catch{}e.classList.add('on');f(1)});const u=v=>{ids.delete(v.pointerId);if(!ids.size){e.classList.remove('on');f(0)}};for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,u)}
 hold('gas',v=>tg=v);hold('brk',v=>tb=v);hold('drf',v=>{th_=v;if(v&&mode!=='magic')actie()});hold('itm',v=>{if(v)actie()});let bl=0,br=0;hold('aL',v=>{bl=v;tst=br-bl});hold('aR',v=>{br=v;tst=br-bl});
@@ -718,9 +719,10 @@ const klacht=t=>{$('res').textContent=t;$('res').hidden=false};
 let MG=null,tover=null;
 function boost(a,t,k=1.4){const n=!(a.bst>.3)||k>2;a.bst=a.bst>.3&&k>2?min(2.9,max(t,a.bst+.8)):max(a.bst||0,t);if(a===P){if(n){ruis(380,3400,.7,.46);zoef(170,620,.6,.10,'sawtooth')}shake=max(shake,.25);if(P.u>1)P.u=max(P.u,min(P.u+k,G_.vm*BV))}}
 let melT=0;function meld(t,k=''){const e=$('mel');e.textContent=t;e.className=k;e.style.opacity=1;melT=1.7}
+function createMagicRenderer(){return MK.magie({scene,cam,noRefl,GU,uT,MOB,CALM,W,P,LN,idx,baan,gnd,sky:worldU.sky,blip:(f,t,v,y)=>blip(f,t*1.5,v*2.2,y),zoef:(a,b,t,v,y)=>zoef(a,b,t*1.15,v*1.7,y),ruis:(a,b,t,v,q)=>ruis(a,b,t*1.15,v*2.1,q),thump:v=>thump(v*1.6),boost,meld,schud:v=>{shake=max(shake,v);if(MOB)navigator.vibrate?.(v*70)},pcar:()=>pcar,sport:()=>opt.rij==='sport',hoog:()=>innerHeight*PR*.9})}
 function magisch(){ // Magic Kart: everyone drives a kart; the first time the spells are built as well
  audio();AC?.resume?.();if(MG&&opt.veh==='kart'&&!wis)return start('magic');if(tover)return;const e=$('mMagic').firstChild;e.textContent='Even toveren';$('mMagic').setAttribute('aria-busy',true);
- tover=(async()=>{if(opt.veh!=='kart'){opt.veh='kart';store.set('opt',opt);segs();wissel()}if(wis)await wis;if(opt.veh!=='kart')return;if(!MG){await new Promise(r=>setTimeout(r,20));const m=MK.magie({scene,cam,noRefl,GU,uT,MOB,CALM,W,P,LN,idx,baan,gnd,sky:worldU.sky,blip:(f,t,v,y)=>blip(f,t*1.5,v*2.2,y),zoef:(a,b,t,v,y)=>zoef(a,b,t*1.15,v*1.7,y),ruis:(a,b,t,v,q)=>ruis(a,b,t*1.15,v*2.1,q),thump:v=>thump(v*1.6),boost,meld,schud:v=>{shake=max(shake,v);if(MOB)navigator.vibrate?.(v*70)},pcar:()=>pcar,sport:()=>opt.rij==='sport',hoog:()=>innerHeight*PR*.9});
+ tover=(async()=>{if(opt.veh!=='kart'){opt.veh='kart';store.set('opt',opt);segs();wissel()}if(wis)await wis;if(opt.veh!=='kart')return;if(!MG){await new Promise(r=>setTimeout(r,20));const m=createMagicRenderer();
   m.grp.visible=true;ren.setRenderTarget(A_);const c=ren.compileAsync(m.grp,cam,scene).catch(()=>{});ren.setRenderTarget(null);await Promise.race([c,new Promise(r=>setTimeout(r,9000))]);m.grp.visible=false;MG=m}return true})().catch(e=>{console.error(e);klacht('Magic Kart laden lukt niet. Probeer het zo nog eens.')}).finally(()=>{tover=null;e.textContent='Magic Kart';$('mMagic').removeAttribute('aria-busy')});return tover.then(ok=>ok&&state==='menu'&&start('magic'))}
 function start(m){if(wis){wis.then(()=>start(m));return}mode=m;if(m!=='magic')MG?.stop();Object.assign(P,{bst:0,spin:0,draai:0,ice:0,slow:0,sh:0,inv:0,dl:0,da:0,it:null,rol:0});profile();audio();AC?.resume?.();paused=false;fin=false;clock=0;for(const a of rivals)scene.remove(a.g);rivals=[];
  paint();const s0=W.start-kop();let ps=s0,po=0;startvak(m==='race'?4:m==='magic'?6:1);
@@ -733,11 +735,11 @@ function start(m){if(wis){wis.then(()=>start(m));return}mode=m;if(m!=='magic')MG
 let lapT=0,camSnap=true,stuck=0,vastX=0,vastZ=0;
 function knoppen(){$('drf').textContent=(VE[opt.veh]||VE.auto).knop;$('drf').classList.toggle('aan',sir);$('oC').hidden=opt.veh==='brandweer';const k={fiets:'bel',fatbike:'toeter',brandweer:'sirene',kart:'drift'}[opt.veh]||(TOUCH?'drift':'handrem');$('help').textContent=TOUCH?`Links schuif je om te sturen, rechts zitten rem en ${k}.`:`Pijltjes of WASD rijden, spatie ${k}, C camera, R terug op de weg, Esc pauze. In Magic Kart: spatie schieten, shift drift. Een gamepad werkt ook.`}
 function hudMode(){knoppen();$('hud').classList.toggle('mk',mode==='magic');$('itm').hidden=mode!=='magic';$('mel').style.opacity=0;$('wrn').hidden=true;itL=null;$('touch').hidden=!TOUCH;$('hud').classList.toggle('auto',opt.auto);$('hud').classList.toggle('pd',TOUCH&&!opt.auto);$('knob').parentElement.style.display=opt.steer==='duim'?'':'none';$('aL').style.display=$('aR').style.display=opt.steer==='duim'?'none':''}
-function pause(){if(state!=='play')return;state='menu';paused=true;$('mt').textContent='Pauze';$('res').hidden=true;$('mGo').hidden=false;$('menu').hidden=false}
+function pause(){if(onlineRace)return;if(state!=='play')return;state='menu';paused=true;$('mt').textContent='Pauze';$('res').hidden=true;$('mGo').hidden=false;$('menu').hidden=false}
 function resume(){audio();AC?.resume?.();paused=false;$('menu').hidden=true;state='play';hudMode()}
 function finish(te){fin=true;traag=1.8;for(const[f,d]of[[660,120],[880,240],[1320,360]])setTimeout(()=>blip(f,.3,.14),d);const t=clock-te;let r='';if(mode==='race'||mode==='magic'){const pl=1+rivals.filter(a=>a.fin).length;const nm=['Gewonnen!','Tweede!','Derde','Vierde','Vijfde','Zesde'][pl-1];msg(nm,3);r=`${nm}${nm.endsWith('!')?'':'.'} Je reed ${opt.laps} ${opt.laps>1?'rondes':'ronde'} in ${fmt(t)}.`}
  setTimeout(()=>{if(state!=='play'||!fin)return;state='menu';paused=false;$('mt').textContent='Rondje Zuilen';$('mGo').hidden=true;$('res').textContent=r;$('res').hidden=!r;$('menu').hidden=false},3200)}
-function reset(){if(state!=='play')return;const j=mode==='free'?near(P.x,P.z).i:P.i,pr=P.prog;let d=cum[j]-P.s;d-=round(d/W.ll)*W.ll;place(P,cum[j],0);P.prog=pr+d;P.s=cum[j];P.near=0;stuck=0;P.gh=3;camSnap=true}
+function reset(){if(onlineRace)return;if(state!=='play')return;const j=mode==='free'?near(P.x,P.z).i:P.i,pr=P.prog;let d=cum[j]-P.s;d-=round(d/W.ll)*W.ll;place(P,cum[j],0);P.prog=pr+d;P.s=cum[j];P.near=0;stuck=0;P.gh=3;camSnap=true}
 // Progress is always the place on the map: every metre the position moves along the lap counts, forwards and back, however you drive.
 // Off the line we look further ahead and behind, so the other side of a roundabout or the second carriageway keeps its place in the lap.
 function volg(){const e=near(P.x,P.z,P.i,14);if(e.d<7)return e;const w=near(P.x,P.z,P.i,70);return w.d<e.d-2?w:e}
@@ -827,9 +829,138 @@ function render(dt){uT.value+=dt;const g=state==='play';if(g)camera(dt);else men
  cam.updateMatrixWorld();{const m=TIER<3&&opt.nat>0;if(m&&(TIER<1||fr%2===0))mirror();RU.rOn.value=m?1:0;RU.uW.value=opt.nat}fr++;
  FU.sm.value=sun.shadow.map?sun.shadow.map.texture:WT;FU.sM.value=sun.shadow.matrix;FU.smS.value.set(1/sun.shadow.mapSize.x,1/sun.shadow.mapSize.y);post(dt)}
 let traag=0; // slow motion right after the finish, so you see that it counts under the banner
-function loop(t){requestAnimationFrame(loop);const dt=min(.1,(t-last)/1000||.016),dv=dt*(traag>.6?.22:lerp(1,.22,traag/.6));last=t;traag=max(0,traag-dt);if(state==='play'){sim(dv);hud(dt)}render(dv);sound(P,dt);
+let onlineRace='',savedOptions,loadedRace='',lastFocus
+const badges=new Map()
+const helmetShape=new T.SphereGeometry(.24,12,8)
+function attachIdentity(group,player,own){
+ const helmet=new T.Mesh(helmetShape,new T.MeshStandardMaterial({color:player.color}))
+ helmet.position.y={auto:1.85,fiets:1.72,fatbike:1.72,quad:1.6,kart:1.12,brandweer:3.4}[opt.veh]
+ group.add(helmet)
+ const badge={helmet}
+ if(!own){
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:label([player.name],512,84,'#092850','#fff',false),depthWrite:false}))
+  sprite.scale.set(3.6,.59,1);sprite.position.y=helmet.position.y+.72
+  group.add(sprite);badge.sprite=sprite
+ }
+ badges.set(player.id,badge)
+}
+function detachIdentities(){
+ for(const {helmet,sprite} of badges.values()){
+  helmet.removeFromParent();helmet.material.dispose()
+  if(sprite){sprite.removeFromParent();sprite.material.map.dispose();sprite.material.dispose()}
+ }
+ badges.clear()
+}
+async function startOnlineRace(room){
+ if(onlineRace===room.race)return
+ onlineRace=room.race
+ savedOptions={veh:opt.veh,rij:opt.rij,nat:opt.nat}
+ opt.rij=room.settings.pace;opt.nat=room.settings.wet/2
+ opt.veh=room.settings.vehicle
+ await wissel()
+ if(onlineRace!==room.race||opt.veh!==room.settings.vehicle)return
+ start('free')
+ if(room.settings.mode==='magic'){
+  MG??=createMagicRenderer()
+  MG.start([])
+  $('itm').hidden=false
+ }
+ mode='online';loadedRace=room.race;lastFocus=null
+ startvak(room.players.filter(p=>p.racer).length)
+}
+function stopOnlineRace(){
+ if(!onlineRace)return
+ onlineRace=loadedRace='';MG?.stop();$('fxl').style.opacity=0;$('wrn').hidden=true
+ detachIdentities()
+ for(const rival of rivals)scene.remove(rival.g)
+ rivals=[];state='menu';$('hud').hidden=true;$('menu').hidden=false
+ Object.assign(opt,savedOptions);pcar.visible=true;wissel()
+}
+function predictOnlineStep(driver,controls,tick){
+ const effect=tick<driver.until?driver.effect:''
+ driver.bst=effect==='turbo'?1:0;driver.ice=effect==='ijs'?1:0
+ const steering={st:controls.steer,th:controls.gas,br:controls.brake,hb:controls.drift?1:0}
+ for(let half=0;half<2;half++){
+  const inp={...steering}
+  if(opt.rij==='rust'&&driver.near<=7&&(!inp.hb||V.kd)&&driver.u>=2){
+   const n=LN[driver.i]
+   if(sin(driver.yaw)*n.tx+cos(driver.yaw)*n.tz>=.45){
+    const target=LN[(driver.i+round((V.la[0]+driver.u*V.la[1])/2))%nLap],o=clamp(driver.off,-1.5,1.5)*V.oc
+    let d=driver.yaw-atan2(target.x-target.tz*o-driver.x,target.z+target.tx*o-driver.z)
+    d-=round(d/(2*PI))*2*PI
+    const correction=clamp(d*(1+driver.u*.12)*2.6-driver.r*.30,-1,1)
+    inp.st=clamp(inp.st*.85+correction*(.72-.5*abs(inp.st)),-1,1)
+    const limit=min(LN[(driver.i+2)%nLap].v,LN[(driver.i+4)%nLap].v)
+    if(!inp.br&&driver.u>limit*1.1){inp.th=0;inp.br=clamp((driver.u-limit*1.06)*.12,0,.5)}
+   }
+  }
+  if(effect==='vonk'){inp.st=inp.th=0;inp.br=driver.u>3?.5:0}
+  if(effect==='ijs'||effect==='stroop'){
+   const limit=G_.vm*(effect==='ijs'?.5:.42)
+   if(effect==='ijs')inp.st*=.65
+   if(driver.u>limit)inp.th=0
+   if(driver.u>limit*1.4)inp.br=max(inp.br,.3)
+  }
+  phys(driver,inp,1/120);collide(driver)
+ }
+ const nearest=near(driver.x,driver.z,driver.i,14),point=LN[nearest.i]
+ driver.i=nearest.i;driver.near=nearest.d
+ driver.off=(driver.z-point.z)*point.tx-(driver.x-point.x)*point.tz
+}
+function placeOnlineCar(driver,car){
+ Object.assign(driver,car,{s:W.start+car.distance,prog:car.distance,bst:car.effect==='turbo'?1:0,
+  draai:car.effect==='vonk'?car.draai||0:0,brake:car.brk>0})
+ if(driver!==P)driver.v=car.u
+}
+function drawOnlineRace(cars,focus,room,dt,world,renderTick,own){
+ const tick=world.tick
+ if(loadedRace!==room.race)return
+ const active=cars.filter(c=>room.players.some(p=>p.id===c.id))
+ if(lastFocus!==focus||rivals.length!==active.length-1||rivals.some(a=>!active.some(c=>c.id===a.id))){
+  detachIdentities()
+  for(const rival of rivals)scene.remove(rival.g)
+  rivals=[];lastFocus=focus;camSnap=true
+  const models=pool[opt.veh]??=[]
+  for(const car of active){
+   const player=room.players.find(p=>p.id===car.id)
+   const color=new T.Color(player.color)
+   if(car.id===focus){pcar.userData.verf(color);attachIdentity(pcar,player,true);continue}
+   const index=rivals.length,group=models[index]??=nieuw(color,index+1,'lo')
+   group.userData.verf(color);scene.add(group);attachIdentity(group,player,false)
+   rivals.push({id:car.id,g:group,hex:player.color})
+  }
+ }
+ for(const car of active){
+  const driver=car.id===focus?P:rivals.find(a=>a.id===car.id)
+  placeOnlineCar(driver,car)
+  if(room.settings.mode==='magic'){
+   const left=max(0,(car.until-tick)/60)
+   Object.assign(driver,{it:car.item||null,nn:car.shots,rol:max(0,(car.drawAt-tick)/60),sh:max(0,(car.shieldUntil-tick)/60),
+    ice:car.effect==='ijs'?left:0,slow:car.effect==='stroop'?left:0,spin:car.effect==='vonk'?left:0,
+    draai:car.effect==='vonk'?4*PI*(1-(left/1.15)**2.2):0})
+  }
+  const {sprite,helmet}=badges.get(car.id)
+  helmet.visible=!!sprite||!camM
+  if(sprite)sprite.material.opacity=clamp((100-cam.position.distanceTo(driver.g.position))/40,0,1)
+ }
+ if(room.settings.mode==='magic'){
+  MG.applyOnlineWorld([P,...rivals],world,renderTick)
+  $('itm').hidden=!own;spreuk()
+ }
+ hud(dt)
+ $('time').textContent=fmt(tick/60)
+ $('pos').textContent=1+rivals.filter(a=>a.prog>P.prog).length
+ $('sub').textContent=V.nm+' · Ronde '+clamp(1+floor(P.prog/W.ll),1,room.settings.laps)+' / '+room.settings.laps
+}
+const renderOnline=setupMultiplayer(VE,{start:startOnlineRace,stop:stopOnlineRace,draw:drawOnlineRace,advance:predictOnlineStep,loaded:()=>!!loadedRace,
+ controls(){
+  input(1/30)
+  return document.hidden?{gas:0,brake:0,steer:0}:{gas:I.th,brake:I.br,steer:I.st,drift:!!I.hb}
+ }})
+
+function loop(t){requestAnimationFrame(loop);const dt=min(.1,(t-last)/1000||.016),dv=dt*(traag>.6?.22:lerp(1,.22,traag/.6));last=t;traag=max(0,traag-dt);if(state==='play'){if(onlineRace)renderOnline(dt);else{sim(dv);hud(dt)}}render(dv);sound(P,dt);
  // keep it smooth: trade resolution for frame rate
  if(warm++>40&&dt<.12){ft+=dt;if(++fc===45){const a=ft/45;if(a>1/47){if(PR>1.15)PR=max(1.15,PR*.85);else if(TIER<1)TIER=1;else if(PR>.95)PR=.95;else if(TIER<2)TIER=2;else if(PR>.75)PR=.75;else if(TIER<3)TIER=3;else if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}size()}ft=fc=0}}}
 Promise.all([build(),haal(opt.veh).catch(e=>{console.error(e);opt.veh='auto'})]).then(async()=>{makeHB();profile();pcar=mijn[opt.veh]=nieuw(COLS[opt.col]??COLS[0],0,'hi');scene.add(pcar);fx();size();place(P,W.start+30,0);P.s=P.prog=0;startvak(4);mapInit();bests();lod();$('lt').textContent='Licht en materialen worden klaargezet';ren.setRenderTarget(A_);const rd=ren.compileAsync(scene,cam).catch(()=>{});ren.setRenderTarget(null);await Promise.race([rd,new Promise(r=>setTimeout(r,15000))]);state='menu';$('menu').hidden=false;$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
- self.__g={P,I,K,LN,TREES,SEG,life:flocks,post2:()=>{const cr=MOB?420:900;for(const m of chunks)m.visible=hypot(m.position.x-cam.position.x,m.position.z-cam.position.z)<(m.userData.r||cr);sunUpdate();ren.shadowMap.needsUpdate=true;worldU.sky.position.copy(cam.position);FU.sm.value=sun.shadow.map?sun.shadow.map.texture:WT;FU.sM.value=sun.shadow.matrix;FU.smS.value.set(1/sun.shadow.mapSize.x,1/sun.shadow.mapSize.y);mirror();post(0);post(0)},W,grid,ren,scene,cam,start,tick,render,rivals:()=>rivals,opt,set:(k,v)=>{if(k==='camM')camM=v;if(k==='state')state=v},hud,place,cum,lod,surf,gnd,snap:()=>{camSnap=true;lodT=0},auto,wissel,magisch,camera,baan,film:pF,sky:()=>worldU.sky,MG:()=>MG,boost,sound,ac:()=>AC,pcar:()=>pcar,V:()=>V,actie,get:()=>({state,clock,cd,fin,PR,lapT,wis:!!wis,sir})};
+ self.__g={predictOnlineStep,P,I,K,LN,TREES,SEG,life:flocks,post2:()=>{const cr=MOB?420:900;for(const m of chunks)m.visible=hypot(m.position.x-cam.position.x,m.position.z-cam.position.z)<(m.userData.r||cr);sunUpdate();ren.shadowMap.needsUpdate=true;worldU.sky.position.copy(cam.position);FU.sm.value=sun.shadow.map?sun.shadow.map.texture:WT;FU.sM.value=sun.shadow.matrix;FU.smS.value.set(1/sun.shadow.mapSize.x,1/sun.shadow.mapSize.y);mirror();post(0);post(0)},W,grid,ren,scene,cam,start,tick,render,rivals:()=>rivals,opt,set:(k,v)=>{if(k==='camM')camM=v;if(k==='state')state=v},hud,place,cum,lod,surf,gnd,snap:()=>{camSnap=true;lodT=0},auto,wissel,magisch,camera,baan,film:pF,sky:()=>worldU.sky,MG:()=>MG,boost,sound,ac:()=>AC,pcar:()=>pcar,V:()=>V,actie,get:()=>({state,clock,cd,fin,PR,lapT,wis:!!wis,sir})};
  if(!self.__noloop)requestAnimationFrame(loop)}).catch(e=>{console.error(e);$('lt').textContent='Laden lukt niet. Ververs de pagina of probeer een recente browser. ('+e.message+')'});

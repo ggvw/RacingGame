@@ -95,3 +95,51 @@ Zonnepanelen worden herkend op de luchtfoto (`tools/zonnepanelen.py`). Straatkol
 De bronnen hebben elk hun eigen licentie. Vermeld ze als je dit project verder verspreidt.
 
 Gevels, texturen, voertuigen en spreuken zijn zelf gemaakt en geen kopie van bestaande panden of merken. De brandweerauto heeft bewust een eigen belijning, zonder logo.
+
+## Online multiplayer (testversie)
+
+Voor solo volstaat de statische server hierboven. Voor online spelen zijn de frontend en de Kotlin-server samen nodig. Gebruik JDK 21, de meegeleverde Gradle Wrapper en een bijgewerkte Apache Tomcat 10.1 met WebSocket-ondersteuning. De standaardwebapp heet zuilen.
+
+```bash
+./gradlew clean build
+./gradlew war
+cp build/libs/zuilen.war "$CATALINA_BASE/webapps/"
+"$CATALINA_HOME/bin/catalina.sh" run
+```
+
+Stel CATALINA_HOME in op de Tomcat-installatie en CATALINA_BASE op de instantie (bij één installatie mogen die gelijk zijn). Open de URL van Tomcat met /zuilen/ erachter. Hernoem de WAR voor een ander contextpad. Controleer api/status, game.js en de upgrade van live in de browser. De instellingen en het profiel worden lokaal bewaard. Een restart of redeploy wist alle lobby’s en reconnectreserveringen.
+
+1. Kies Profiel en geef een naam en helmkleur op. Open Multiplayer en kies Race hosten of Race joinen. Privéraces staan met slot in de lijst.
+2. De host kiest maximaal 24 plaatsen, voertuig, rijstijl, wegdek, modus en rondes. Magic Kart gebruikt de kart. De host kan vanaf twee verbonden deelnemers starten. Klaar is informatief. Gewijzigde instellingen wissen alle klaarvinkjes.
+3. Na het startbesluit kijken nieuwkomers mee. Wissel van racer via [ en ] of de pijlen in het paneel. Stem als racer met J/N. Een voorstel duurt 15 seconden. Minstens één geldige stem en minstens evenveel voor als tegen betekent herstart, tenzij de host een veto uitspreekt. Na afwijzing geldt 60 seconden wachttijd. Beheer bevat de expliciete herstart en sluitknop.
+4. Houd het tabblad open bij verbindingsverlies. De client probeert de bestaande plek automatisch terug te krijgen. Na maximaal 30 seconden vervalt de reservering. De langst aanwezige verbonden racer krijgt voorrang bij hostoverdracht, daarna een kijker. Vertrekken geeft de plaats direct vrij. F8 toont de netwerkmetingen.
+
+### Configuratie en uitrol
+
+De originele bestanden blijven in de projectroot. Gradle neemt ze op naast src/main/webapp. De Kotlin-code staat in src/main/kotlin, registers en Ktor-configuratie in src/main/resources en tests in src/test. Java-bronnen kunnen in src/main/java. De WAR levert Ktor 3.3.3 met de Jakarta-servletengine. Tomcat levert Servlet 6.0 en Jakarta WebSocket 2.1. Gebruik één instantie.
+
+Laat bij een TLS-proxy het volledige contextpad en Host en Origin intact. Stuur voor live de HTTP/1.1 Upgrade- en Connection-headers door, zonder buffering, met een leestime-out boven 30 seconden. Zet in CATALINA_OPTS bijvoorbeeld `-Dracing.origin=https://race.example.org` met de externe origin zonder pad of afsluitende slash. De browser kiest dan via HTTPS automatisch WSS. Beperk directe toegang tot de achterliggende connector. De toegangsfilter telt verzoeken per zichtbaar IP-adres. Configureer alleen vertrouwde proxy’s voor het doorgeven van clientadressen. Gebruik geen sessiegegevens in proxylogs.
+
+Zie [NETCODE.md](NETCODE.md) voor protocol, configuratie, meetresultaten, uitbreidingen en resterende beperkingen. Online tijdrit heeft geen opgeslagen persoonlijke schim. Vrij rijden heeft geen automatische finish. De versie is nog niet volledig gevalideerd voor publieke uitrol.
+
+### Reproduceren
+
+Gebruik Node 24 en stel GAME_URL in op de volledige webapp-URL met afsluitende slash. Voer de volgende opdrachten uit vanuit de projectroot na de build.
+
+```bash
+node src/test/prediction.mjs
+node src/test/fixtures.mjs
+node src/test/access.mjs "$GAME_URL"
+node src/test/load.mjs "$GAME_URL" 2 240
+MODE=magic node src/test/load.mjs "$GAME_URL" 24 65
+LATE=1 node src/test/load.mjs "$GAME_URL" 2 24
+MODE=free node src/test/load.mjs "$GAME_URL" 24 1800
+```
+
+Voor de optionele Chrome-tests is playwright-core nodig. Het pakket is geen WAR-afhankelijkheid. De tests gebruiken Google Chrome op Linux en de externe CDN-bronnen.
+
+```bash
+npm install --no-save --no-package-lock playwright-core@1.55.0
+node src/test/single.mjs "$GAME_URL"
+node src/test/browser.mjs "$GAME_URL"
+```
